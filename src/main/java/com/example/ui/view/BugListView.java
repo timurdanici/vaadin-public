@@ -5,6 +5,7 @@ import com.example.presenter.BugPresenter;
 import com.example.service.BugService;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -27,11 +28,16 @@ public class BugListView extends VerticalLayout {
         presenter.setView(this);
 
         form = new  BugForm(presenter);
-        grid.setColumns("title", "severity", "status");
+        grid.setColumns("title", "severity", "bugStatus");
 
         grid.asSingleSelect().addValueChangeListener(e -> {
             form.setBug(e.getValue());
         });
+        grid.addComponentColumn(item -> {
+            ProgressBar progressBar = new ProgressBar();
+            progressBar.setValue(item.getProgressPercentage() / 100.0);
+            return progressBar;
+        }).setHeader("progress");
 
         add(grid,form);
 

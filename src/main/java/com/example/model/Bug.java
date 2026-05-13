@@ -37,4 +37,8 @@ public class Bug {
     @JoinColumn(name = "assignee_id")
     private User assignee;
 
+    public Integer getProgressPercentage(){
+        return bugStatus.getPercentage();
+    }
+
 }

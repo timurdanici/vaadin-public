@@ -30,8 +30,10 @@ public class BugPresenter {
     }
 
     public void deleteBug(Bug bug) {
-        bugService.delete(bug.getId());
-        loadBugs();
+        if (bug != null) {
+            bugService.delete(bug.getId());
+            loadBugs();
+        }
     }
 
 }
