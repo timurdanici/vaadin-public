@@ -9,6 +9,9 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.security.crypto.factory.PasswordEncoderFactories;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
 
@@ -31,21 +34,22 @@ public class SecurityConfig {
 
     @Bean
     public UserDetailsService userDetailsService() {
+        PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
         UserDetails dev = User.builder()
                 .username("dev")
-                .password("{bcrypt}dev")
+                .password(encoder.encode("dev"))
                 .roles("USER")
                 .build();
 
         UserDetails qa = User.builder()
                 .username("qa")
-                .password("{bcrypt}qa")
+                .password(encoder.encode("qa"))
                 .roles("USER")
                 .build();
 
         UserDetails manager = User.builder()
                 .username("manager")
-                .password("{bcrypt}manager")
+                .password(encoder.encode("manager"))
                 .roles("USER", "ADMIN")
                 .build();
 
