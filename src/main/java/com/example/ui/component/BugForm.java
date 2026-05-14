@@ -1,4 +1,4 @@
-package com.example.ui.view;
+package com.example.ui.component;
 
 import com.example.model.Bug;
 import com.example.model.enums.BugStatus;

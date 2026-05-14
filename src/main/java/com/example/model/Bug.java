@@ -27,7 +27,7 @@ public class Bug {
     private Severity severity;
 
     @Enumerated(EnumType.STRING)
-    private BugStatus bugStatus;
+    private BugStatus status;
 
     @ManyToOne
     @JoinColumn(name = "reporter_id")
@@ -38,7 +38,7 @@ public class Bug {
     private User assignee;
 
     public Integer getProgressPercentage(){
-        return bugStatus.getPercentage();
+        return status.getPercentage();
     }
 
 }

@@ -10,5 +10,5 @@ import java.util.List;
 @Repository
 public interface BugRepository extends JpaRepository<Bug, Long> {
 
-    List<Bug> findByBugStatus(BugStatus bugStatus);
+    List<Bug> findByStatus(BugStatus bugStatus);
 }
