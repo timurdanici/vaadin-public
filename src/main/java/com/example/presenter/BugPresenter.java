@@ -3,6 +3,8 @@ package com.example.presenter;
 
 import com.example.model.Bug;
 import com.example.service.BugService;
+import com.example.service.UserService;
+import com.example.ui.component.BugForm;
 import com.example.ui.view.BugListView;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -13,10 +15,23 @@ public class BugPresenter {
 
     private final BugService bugService;
 
+    private final UserService userService;
+
     private BugListView view;
 
     public void setView(BugListView view) {
         this.view = view;
+    }
+
+    public void initForm(BugForm form) {
+
+        boolean manager = userService.isManager();
+
+        form.configureForRole(
+                manager,
+                userService.findAll(),
+                userService.getAllQAUsers()
+        );
     }
 
     public void loadBugs(){

@@ -18,15 +18,18 @@ public class Bug {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Column(nullable = false)
     private String title;
 
     @Column(length = 1000)
     private String description;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private Severity severity;
 
     @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private BugStatus status;
 
     @ManyToOne

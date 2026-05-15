@@ -6,14 +6,16 @@ import com.example.ui.component.BugForm;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.List;
 
 
-@Route("/bugs")
+@Route(value = "", layout = MainLayout.class)
 @PermitAll
+@PageTitle("Bug List")
 public class BugListView extends VerticalLayout {
 
     private final Grid<Bug> grid = new Grid<>(Bug.class);
@@ -27,7 +29,8 @@ public class BugListView extends VerticalLayout {
         this.presenter = presenter;
         presenter.setView(this);
 
-        form = new  BugForm(presenter);
+        form = new BugForm(presenter);
+        presenter.initForm(form);
         grid.setColumns("title", "severity", "status");
 
         grid.asSingleSelect().addValueChangeListener(e -> {

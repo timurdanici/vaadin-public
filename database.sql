@@ -104,3 +104,7 @@ VALUES
      'OPEN',
      5,
      2);
+
+SELECT * FROM bugs;
+
+DELETE FROM bugs WHERE id=11

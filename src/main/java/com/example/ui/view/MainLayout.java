@@ -13,7 +13,6 @@ import com.vaadin.flow.router.RouterLink;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import jakarta.annotation.security.PermitAll;
 
-@Route("")
 @PermitAll
 public class MainLayout extends AppLayout {
 
@@ -49,7 +48,7 @@ public class MainLayout extends AppLayout {
 
     private void createDrawer() {
         addToDrawer(new VerticalLayout(
-                new RouterLink("List", BugListView.class),
+                new RouterLink("Bug List", BugListView.class),
                 new RouterLink("Dashboard", DashboardView.class)
         ));
     }

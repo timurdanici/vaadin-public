@@ -13,12 +13,37 @@ import java.util.List;
 public class BugService {
 
     private final BugRepository repository;
+    private final UserService userService;
+
+
 
     public List<Bug> findAll() {
         return repository.findAll();
     }
 
     public Bug save(Bug bug) {
+
+        if (bug.getId() == null) {
+
+            if (userService.isManager()) {
+
+                if (bug.getReporter() == null ||
+                        bug.getAssignee() == null) {
+                    throw new RuntimeException("Manager must select users");
+                }
+
+            } else {
+
+                bug.setReporter(
+                        userService.getCurrentUser()
+                );
+
+                bug.setAssignee(
+                        userService.getRandomQA()
+                );
+            }
+        }
+
         return repository.save(bug);
     }
 
