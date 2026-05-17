@@ -1,11 +1,19 @@
 package com.example.ui.view;
 
 import com.example.model.Bug;
+import com.example.model.enums.BugStatus;
 import com.example.presenter.BugPresenter;
+import com.example.repository.BugCommentRepository;
+import com.example.service.UserService;
 import com.example.ui.component.BugForm;
+import com.example.ui.component.CommentsComponent;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
+import com.vaadin.flow.component.splitter.SplitLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -21,29 +29,71 @@ public class BugListView extends VerticalLayout {
     private final Grid<Bug> grid = new Grid<>(Bug.class);
 
     private final BugForm form;
+    private final CommentsComponent comments;
 
     private final BugPresenter presenter;
 
-    public BugListView(BugPresenter presenter) {
+    private ComboBox<BugStatus> filterStatus = new ComboBox<>("Filter by Status");
+    private Button newBugButton = new Button("New Bug");
+    private List<Bug> allBugs = List.of();
+
+    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService) {
         addClassName("bug-list-view");
         this.presenter = presenter;
         presenter.setView(this);
 
         form = new BugForm(presenter);
+        comments = new CommentsComponent(commentRepository, userService);
+
         presenter.initForm(form);
         grid.setColumns("title", "severity", "status");
 
         grid.asSingleSelect().addValueChangeListener(e -> {
             form.setBug(e.getValue());
+            comments.setBug(e.getValue());
         });
 
         grid.addComponentColumn(this::createProgressBar)
                 .setHeader("Progress");
 
-        add(grid,form);
+        grid.addColumn(bug -> bug.getAssignee() != null ? bug.getAssignee().getUsername() : "-")
+                .setHeader("Assignee");
+
+        configureFilters();
+
+        HorizontalLayout toolbar = new HorizontalLayout(newBugButton, filterStatus);
+        toolbar.setDefaultVerticalComponentAlignment(Alignment.CENTER);
+
+        VerticalLayout formAndComments = new VerticalLayout(form, comments);
+        formAndComments.setPadding(false);
+
+        SplitLayout split = new SplitLayout(grid, formAndComments);
+        split.setSplitterPosition(50);
+        split.setWidthFull();
+
+        add(toolbar, split);
 
         presenter.loadBugs();
 
+    }
+
+    private void configureFilters() {
+        filterStatus.setItems(BugStatus.values());
+        filterStatus.addValueChangeListener(e -> applyFilters());
+        filterStatus.setClearButtonVisible(true);
+    }
+
+    private void applyFilters() {
+        List<Bug> filtered = allBugs;
+
+        if (filterStatus.getValue() != null) {
+            BugStatus selectedStatus = filterStatus.getValue();
+            filtered = filtered.stream()
+                    .filter(bug -> bug.getStatus() == selectedStatus)
+                    .toList();
+        }
+
+        grid.setItems(filtered);
     }
 
     private ProgressBar createProgressBar(Bug bug) {
@@ -60,10 +110,20 @@ public class BugListView extends VerticalLayout {
 
 
     public void showBugs(List<Bug> bugs) {
-        grid.setItems(bugs);
+        this.allBugs = bugs;
+        applyFilters();
     }
 
     public void clearForm() {
         form.setBug(null);
+        comments.setBug(null);
+        grid.deselectAll();
+    }
+
+    public void setupNewBugAction(Runnable action) {
+        newBugButton.addClickListener(e -> {
+            action.run();
+            clearForm();
+        });
     }
 }

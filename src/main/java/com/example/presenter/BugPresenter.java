@@ -18,12 +18,15 @@ public class BugPresenter {
     private final UserService userService;
 
     private BugListView view;
+    private BugForm form;
 
     public void setView(BugListView view) {
         this.view = view;
+        view.setupNewBugAction(this::createNewBug);
     }
 
     public void initForm(BugForm form) {
+        this.form = form;
 
         boolean manager = userService.isManager();
 
@@ -32,6 +35,10 @@ public class BugPresenter {
                 userService.findAll(),
                 userService.getAllQAUsers()
         );
+    }
+
+    public void createNewBug() {
+        form.setBug(null);
     }
 
     public void loadBugs(){

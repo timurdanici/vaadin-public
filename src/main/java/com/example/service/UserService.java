@@ -56,6 +56,14 @@ public class UserService {
         return userRepository.findByRole(UserRole.QA);
     }
 
+    public List<User> getAllManagerUsers() {
+        return userRepository.findByRole(UserRole.MANAGER);
+    }
+
+    public List<User> getAllDevUsers() {
+        return userRepository.findByRole(UserRole.DEV);
+    }
+
     public boolean isManager() {
         return SecurityContextHolder.getContext()
                 .getAuthentication()

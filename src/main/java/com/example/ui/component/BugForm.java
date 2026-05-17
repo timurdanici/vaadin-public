@@ -115,6 +115,10 @@ public class BugForm extends FormLayout {
         if (manager) {
             reporter.setItems(users);
             assignee.setItems(qas);
+            
+            // Устанавливаем генератор для лучшего отображения
+            reporter.setItemLabelGenerator(User::getUsername);
+            assignee.setItemLabelGenerator(User::getUsername);
         }
     }
 

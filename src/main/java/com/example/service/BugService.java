@@ -1,12 +1,16 @@
 package com.example.service;
 
 import com.example.model.Bug;
+import com.example.model.User;
+import com.example.model.enums.BugStatus;
 import com.example.repository.BugRepository;
 import lombok.NoArgsConstructor;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -49,5 +53,32 @@ public class BugService {
 
     public void delete(Long id) {
         repository.deleteById(id);
+    }
+
+    public Map<BugStatus, Long> getBugsByStatus() {
+        return repository.findAll().stream()
+                .collect(Collectors.groupingBy(Bug::getStatus, Collectors.counting()));
+    }
+
+    public long getTotalBugs() {
+        return repository.count();
+    }
+
+    public long getOpenBugs() {
+        return repository.findAll().stream()
+                .filter(bug -> bug.getStatus() == BugStatus.OPEN)
+                .count();
+    }
+
+    public List<Bug> getAssignedToUser(User user) {
+        return repository.findAll().stream()
+                .filter(bug -> bug.getAssignee() != null && bug.getAssignee().equals(user))
+                .toList();
+    }
+
+    public long getHighSeverityBugs() {
+        return repository.findAll().stream()
+                .filter(bug -> bug.getSeverity().ordinal() >= 2) // HIGH and CRITICAL
+                .count();
     }
 }
