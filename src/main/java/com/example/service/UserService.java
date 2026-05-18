@@ -69,7 +69,7 @@ public class UserService {
                 .getAuthentication()
                 .getAuthorities()
                 .stream()
-                .anyMatch(a -> a.getAuthority().equals("MANAGER"));
+                .anyMatch(a -> a.getAuthority().equals(UserRole.MANAGER.name()));
     }
 
 }

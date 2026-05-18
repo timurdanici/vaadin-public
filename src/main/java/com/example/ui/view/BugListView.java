@@ -13,7 +13,7 @@ import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
-import com.vaadin.flow.component.splitter.SplitLayout;
+import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
@@ -39,15 +39,16 @@ public class BugListView extends VerticalLayout {
 
     public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService) {
         addClassName("bug-list-view");
+        setSizeFull();
         this.presenter = presenter;
         presenter.setView(this);
 
-        form = new BugForm(presenter);
+        form = new BugForm(presenter, userService);
         comments = new CommentsComponent(commentRepository, userService);
 
         presenter.initForm(form);
         grid.setColumns("title", "severity", "status");
-
+        grid.setSizeFull();
         grid.asSingleSelect().addValueChangeListener(e -> {
             form.setBug(e.getValue());
             comments.setBug(e.getValue());
@@ -61,18 +62,18 @@ public class BugListView extends VerticalLayout {
 
         configureFilters();
 
-        HorizontalLayout toolbar = new HorizontalLayout(newBugButton, filterStatus);
+        HorizontalLayout toolbar = new HorizontalLayout(filterStatus);
         toolbar.setDefaultVerticalComponentAlignment(Alignment.CENTER);
 
         VerticalLayout formAndComments = new VerticalLayout(form, comments);
         formAndComments.setPadding(false);
 
+
         SplitLayout split = new SplitLayout(grid, formAndComments);
-        split.setSplitterPosition(50);
-        split.setWidthFull();
-
+        split.setSplitterPosition(70);
+        split.setSizeFull();
         add(toolbar, split);
-
+        expand(split);
         presenter.loadBugs();
 
     }

@@ -5,6 +5,7 @@ import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import com.example.presenter.BugPresenter;
+import com.example.service.UserService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
@@ -40,8 +41,10 @@ public class BugForm extends FormLayout {
     private Bug bug;
     private final BugPresenter presenter;
 
+    UserService userService;
 
-    public BugForm(BugPresenter presenter) {
+
+    public BugForm(BugPresenter presenter, UserService userService) {
 
         this.presenter = presenter;
 
@@ -49,13 +52,14 @@ public class BugForm extends FormLayout {
         status.setItems(BugStatus.values());
 
 
-        //reporter.setItems();
+        reporter.setItems(userService.findAll());
+        assignee.setItems(userService.getAllQAUsers());
         reporter.setItemLabelGenerator(User::getUsername);
         assignee.setItemLabelGenerator(User::getUsername);
 
         configureValidation();
 
-        save.setEnabled(false);
+        //save.setEnabled(false);
         delete.setEnabled(false);
 
         save.addClickListener(e -> save());

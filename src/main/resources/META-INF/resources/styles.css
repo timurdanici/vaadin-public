@@ -1,2 +1,8 @@
 @import 'aura/aura.css';
-/* Add your styles here */
+
+
+a[highlight] {
+    font-weight: bold;
+    text-decoration: underline;
+}
+
