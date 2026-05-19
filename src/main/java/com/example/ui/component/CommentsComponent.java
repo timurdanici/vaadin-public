@@ -31,11 +31,11 @@ public class CommentsComponent extends VerticalLayout {
     private Button addCommentButton;
     private Bug currentBug;
 
-    public CommentsComponent(BugCommentRepository commentRepository, UserService userService, CommentPermissionService permissionService) {
+public CommentsComponent(BugCommentRepository commentRepository, UserService userService, CommentPermissionService permissionService, BugCommentService commentService) {
         this.commentRepository = commentRepository;
         this.userService = userService;
         this.permissionService = permissionService;
-        this.commentService = new BugCommentService(commentRepository, userService);
+        this.commentService = commentService;
         setWidthFull();
         add(new Span("Comments"));
 

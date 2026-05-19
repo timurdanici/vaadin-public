@@ -6,6 +6,8 @@ import com.example.presenter.BugPresenter;
 import com.example.repository.BugCommentRepository;
 import com.example.service.CommentPermissionService;
 import com.example.service.UserService;
+import com.example.service.TaskService;
+import com.example.service.BugCommentService;
 import com.example.ui.component.BugForm;
 import com.example.ui.component.CommentsComponent;
 import com.vaadin.flow.component.button.Button;
@@ -36,6 +38,7 @@ public class BugListView extends VerticalLayout {
     private final CommentsComponent comments;
 
     private final BugPresenter presenter;
+    private final TaskService taskService;
 
     private ComboBox<BugStatus> filterStatus = new ComboBox<>("Filter by Status");
     private Button newBugButton = new Button("New Bug");
@@ -46,14 +49,15 @@ public class BugListView extends VerticalLayout {
     private boolean detailsVisible = false;
     SplitLayout split;
 
-    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService, CommentPermissionService  commentPermissionService) {
+    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService, CommentPermissionService  commentPermissionService, TaskService taskService, BugCommentService bugCommentService) {
         addClassName("bug-list-view");
         setSizeFull();
         this.presenter = presenter;
+        this.taskService = taskService;
         presenter.setView(this);
 
-        form = new BugForm(presenter, userService);
-        comments = new CommentsComponent(commentRepository, userService,  commentPermissionService);
+        form = new BugForm(presenter, userService, taskService, commentPermissionService);
+        comments = new CommentsComponent(commentRepository, userService,  commentPermissionService, bugCommentService);
 
         presenter.initForm(form);
         grid.setColumns("title", "status");
@@ -78,6 +82,11 @@ public class BugListView extends VerticalLayout {
 
             form.setBug(selected);
             comments.setBug(selected);
+
+            // Setup callback to refresh grid row when tasks progress changes
+            if (selected != null) {
+                form.setOnTasksProgressChange(() -> grid.getDataProvider().refreshItem(selected));
+            }
 
             if (selected != null) {
                 showDetails();
@@ -159,9 +168,9 @@ public class BugListView extends VerticalLayout {
     private ProgressBar createProgressBar(Bug bug) {
         ProgressBar bar = new ProgressBar();
 
-        double progress =
-                Math.max(0,
-                        Math.min(100, bug.getProgressPercentage())) / 100.0;
+        // Get progress from tasks
+        double taskProgress = taskService.getProgressPercentage(bug.getId());
+        double progress = taskProgress / 100.0;
 
         bar.setValue(progress);
 

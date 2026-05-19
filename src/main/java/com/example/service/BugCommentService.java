@@ -4,17 +4,20 @@ import com.example.model.Bug;
 import com.example.model.BugComment;
 import com.example.model.User;
 import com.example.repository.BugCommentRepository;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
-@RequiredArgsConstructor
 public class BugCommentService {
 
     private final BugCommentRepository commentRepository;
     private final UserService userService;
+
+    public BugCommentService(BugCommentRepository commentRepository, UserService userService) {
+        this.commentRepository = commentRepository;
+        this.userService = userService;
+    }
 
     public BugComment addComment(Bug bug, String text) {
         BugComment comment = new BugComment();

@@ -53,8 +53,10 @@ public class MainLayout extends AppLayout {
                 BugListView.class, VaadinIcon.BUG_O.create());
         SideNavItem dashBoard = new SideNavItem("Dashboard",
                 DashboardView.class, VaadinIcon.DASHBOARD.create());
+        SideNavItem users = new SideNavItem("Users",
+                UsersView.class, VaadinIcon.USERS.create());
 
-        navbar.addItem(bugList, dashBoard);
+        navbar.addItem(bugList, dashBoard, users);
         addToDrawer(navbar);
     }
 

@@ -6,11 +6,9 @@ import com.example.service.BugService;
 import com.example.service.UserService;
 import com.example.ui.component.BugForm;
 import com.example.ui.view.BugListView;
-import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 @Component
-@RequiredArgsConstructor
 public class BugPresenter {
 
     private final BugService bugService;
@@ -19,6 +17,11 @@ public class BugPresenter {
 
     private BugListView view;
     private BugForm form;
+
+    public BugPresenter(BugService bugService, UserService userService) {
+        this.bugService = bugService;
+        this.userService = userService;
+    }
 
     public void setView(BugListView view) {
         this.view = view;
@@ -35,6 +38,9 @@ public class BugPresenter {
                 userService.findAll(),
                 userService.getAllQAUsers()
         );
+
+        // Set current user in form for tasks component
+        form.setCurrentUser(userService.getCurrentUser());
     }
 
     public void createNewBug() {
