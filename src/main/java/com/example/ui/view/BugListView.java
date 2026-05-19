@@ -4,12 +4,16 @@ import com.example.model.Bug;
 import com.example.model.enums.BugStatus;
 import com.example.presenter.BugPresenter;
 import com.example.repository.BugCommentRepository;
+import com.example.service.CommentPermissionService;
 import com.example.service.UserService;
 import com.example.ui.component.BugForm;
 import com.example.ui.component.CommentsComponent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
+import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.progressbar.ProgressBar;
@@ -37,22 +41,31 @@ public class BugListView extends VerticalLayout {
     private Button newBugButton = new Button("New Bug");
     private List<Bug> allBugs = List.of();
 
-    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService) {
+    private Button toggleDetailsButton = new Button(new Icon(VaadinIcon.ARROW_LEFT));
+
+    private boolean detailsVisible = false;
+    SplitLayout split;
+
+    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService, CommentPermissionService  commentPermissionService) {
         addClassName("bug-list-view");
         setSizeFull();
         this.presenter = presenter;
         presenter.setView(this);
 
         form = new BugForm(presenter, userService);
-        comments = new CommentsComponent(commentRepository, userService);
+        comments = new CommentsComponent(commentRepository, userService,  commentPermissionService);
 
         presenter.initForm(form);
-        grid.setColumns("title", "severity", "status");
+        grid.setColumns("title", "status");
         grid.setSizeFull();
         grid.asSingleSelect().addValueChangeListener(e -> {
             form.setBug(e.getValue());
             comments.setBug(e.getValue());
         });
+
+        grid.addComponentColumn(this::createSeverityBadge)
+                .setHeader("Severity")
+                .setAutoWidth(true);
 
         grid.addComponentColumn(this::createProgressBar)
                 .setHeader("Progress");
@@ -60,17 +73,46 @@ public class BugListView extends VerticalLayout {
         grid.addColumn(bug -> bug.getAssignee() != null ? bug.getAssignee().getUsername() : "-")
                 .setHeader("Assignee");
 
+        grid.asSingleSelect().addValueChangeListener(e -> {
+            Bug selected = e.getValue();
+
+            form.setBug(selected);
+            comments.setBug(selected);
+
+            if (selected != null) {
+                showDetails();
+            } else {
+                hideDetails();
+            }
+        });
+
         configureFilters();
 
-        HorizontalLayout toolbar = new HorizontalLayout(filterStatus);
+        HorizontalLayout toolbar = new HorizontalLayout();
+        toolbar.setWidthFull();
+        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
         toolbar.setDefaultVerticalComponentAlignment(Alignment.CENTER);
+        toolbar.add(filterStatus, toggleDetailsButton);
+
+        toggleDetailsButton.addClickListener(e -> {
+            if (detailsVisible) {
+                grid.deselectAll();
+                hideDetails();
+            } else {
+                showDetails();
+            }
+        });
 
         VerticalLayout formAndComments = new VerticalLayout(form, comments);
         formAndComments.setPadding(false);
+        formAndComments.setSpacing(true);
+        formAndComments.setSizeFull();
+
+        formAndComments.getStyle().set("overflow", "auto");
 
 
-        SplitLayout split = new SplitLayout(grid, formAndComments);
-        split.setSplitterPosition(70);
+        split = new SplitLayout(grid, formAndComments);
+        split.setSplitterPosition(100);
         split.setSizeFull();
         add(toolbar, split);
         expand(split);
@@ -97,6 +139,23 @@ public class BugListView extends VerticalLayout {
         grid.setItems(filtered);
     }
 
+    private void showDetails() {
+        if (!detailsVisible) {
+            detailsVisible = true;
+            split.setSplitterPosition(70);
+            toggleDetailsButton.setIcon(new Icon(VaadinIcon.ARROW_RIGHT));
+        }
+
+    }
+
+    private void hideDetails() {
+        if (detailsVisible) {
+            detailsVisible = false;
+            split.setSplitterPosition(100);
+            toggleDetailsButton.setIcon(new Icon(VaadinIcon.ARROW_LEFT));
+        }
+    }
+
     private ProgressBar createProgressBar(Bug bug) {
         ProgressBar bar = new ProgressBar();
 
@@ -107,6 +166,31 @@ public class BugListView extends VerticalLayout {
         bar.setValue(progress);
 
         return bar;
+    }
+
+    private Span createSeverityBadge(Bug bug) {
+
+        Span badge = new Span(bug.getSeverity().name());
+
+        badge.getStyle()
+                .set("color", "white")
+                .set("padding", "4px 10px")
+                .set("border-radius", "12px")
+                .set("font-size", "12px")
+                .set("font-weight", "600");
+
+        switch (bug.getSeverity()) {
+
+            case LOW -> badge.getStyle().set("background-color", "#2ecc71");
+
+            case MEDIUM -> badge.getStyle().set("background-color", "#f39c12");
+
+            case HIGH -> badge.getStyle().set("background-color", "#e67e22");
+
+            case CRITICAL -> badge.getStyle().set("background-color", "#e74c3c");
+        }
+
+        return badge;
     }
 
 

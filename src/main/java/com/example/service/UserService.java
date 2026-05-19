@@ -53,15 +53,15 @@ public class UserService {
     }
 
     public List<User> getAllQAUsers() {
-        return userRepository.findByRole(UserRole.QA);
+        return userRepository.findByRole_Name(UserRole.QA);
     }
 
     public List<User> getAllManagerUsers() {
-        return userRepository.findByRole(UserRole.MANAGER);
+        return userRepository.findByRole_Name(UserRole.MANAGER);
     }
 
     public List<User> getAllDevUsers() {
-        return userRepository.findByRole(UserRole.DEV);
+        return userRepository.findByRole_Name(UserRole.DEV);
     }
 
     public boolean isManager() {
@@ -69,7 +69,9 @@ public class UserService {
                 .getAuthentication()
                 .getAuthorities()
                 .stream()
-                .anyMatch(a -> a.getAuthority().equals(UserRole.MANAGER.name()));
+                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
+        //return hasRole("ROLE_MANAGER");
     }
+
 
 }

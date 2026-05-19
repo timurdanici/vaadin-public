@@ -27,12 +27,13 @@ public class DatabaseUserDetailsService implements UserDetailsService {
 
         PasswordEncoder encoder = PasswordEncoderFactories.createDelegatingPasswordEncoder();
 
-        String password = encoder.encode(user.getRole().name().toLowerCase());
+        //String password = encoder.encode(user.getRole().getName().name().toLowerCase());
+        String password = encoder.encode(user.getUsername().toLowerCase());
 
         UserDetails loginUser = org.springframework.security.core.userdetails.User.builder()
                 .username(user.getUsername())
                 .password(password)
-                .roles(user.getRole().name())
+                .roles(user.getRole().getName().name())
                 .build();
 
         return loginUser;

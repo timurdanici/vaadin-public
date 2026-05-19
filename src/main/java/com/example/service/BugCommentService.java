@@ -25,12 +25,19 @@ public class BugCommentService {
         return commentRepository.save(comment);
     }
 
-    public List<BugComment> getCommentsByBug(Bug bug) {
-        return commentRepository.findByBug(bug);
+    public void deleteComment(BugComment comment) {
+
+        commentRepository.delete(comment);
     }
 
-    public void deleteComment(Long commentId) {
-        commentRepository.deleteById(commentId);
+    public void updateComment(BugComment comment, String newText) {
+        comment.setText(newText);
+        commentRepository.save(comment);
     }
+
+    public List<BugComment> getCommentsByBug(Bug bug) {
+        return commentRepository.findByBugWithAuthor(bug);
+    }
+
 }
 

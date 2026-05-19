@@ -1,4 +1,3 @@
-@import 'aura/aura.css';
 
 
 a[highlight] {
@@ -6,3 +5,21 @@ a[highlight] {
     text-decoration: underline;
 }
 
+.comment-actions {
+    opacity: 0;
+    display: flex;
+    gap: 6px;
+    transition: opacity 0.15s ease;
+}
+
+.comment-card:hover .comment-actions {
+    opacity: 1;
+}
+
+.comment-actions vaadin-icon:hover {
+    transform: scale(1.15);
+}
+
+.comment-card:hover {
+    background-color: var(--lumo-contrast-10pct);
+}

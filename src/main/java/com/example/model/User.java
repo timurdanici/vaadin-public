@@ -22,8 +22,9 @@ public class User {
     @Column(unique = true, length = 100)
     private String username;
 
-    @Enumerated(EnumType.STRING)
-    private UserRole role;
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "role_id")
+    private Role role;
 
 
 }

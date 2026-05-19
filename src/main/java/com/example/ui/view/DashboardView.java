@@ -3,6 +3,8 @@ package com.example.ui.view;
 
 import com.example.model.enums.BugStatus;
 import com.example.presenter.DashboardPresenter;
+import com.vaadin.flow.component.charts.Chart;
+import com.vaadin.flow.component.charts.model.*;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
@@ -33,6 +35,17 @@ public class DashboardView extends VerticalLayout {
         add(new H2("Bug Tracker Dashboard"));
 
         createStatisticCards();
+
+        HorizontalLayout chartsLayout = new HorizontalLayout(
+                createStatusChart(),
+                createSummaryChart()
+        );
+        chartsLayout.setWidthFull();
+        chartsLayout.expand(chartsLayout.getComponentAt(0),
+                chartsLayout.getComponentAt(1));
+
+        add(chartsLayout);
+
         createStatusGrid();
     }
 
@@ -91,6 +104,52 @@ public class DashboardView extends VerticalLayout {
 
         grid.setItems(items);
         add(grid);
+    }
+
+
+    private Chart createStatusChart() {
+        Map<BugStatus, Long> bugsByStatus = presenter.getBugsByStatus();
+
+        Chart chart = new Chart(ChartType.PIE);
+        Configuration conf = chart.getConfiguration();
+
+        conf.setTitle("Bugs by Status");
+
+        DataSeries series = new DataSeries();
+
+        bugsByStatus.forEach((status, count) -> {
+            series.add(new DataSeriesItem(status.name(), count));
+        });
+
+        conf.setSeries(series);
+
+        return chart;
+    }
+
+    private Chart createSummaryChart() {
+        Chart chart = new Chart(ChartType.COLUMN);
+        Configuration conf = chart.getConfiguration();
+
+        conf.setTitle("Bug Overview");
+
+        XAxis xAxis = new XAxis();
+        xAxis.setCategories(
+                "Total",
+                "Open",
+                "Assigned to Me",
+                "High Severity"
+        );
+        conf.addxAxis(xAxis);
+
+        DataSeries series = new DataSeries();
+        series.add(new DataSeriesItem("Total", presenter.getTotalBugs()));
+        series.add(new DataSeriesItem("Open", presenter.getOpenBugs()));
+        series.add(new DataSeriesItem("Assigned", presenter.getAssignedToMeBugs()));
+        series.add(new DataSeriesItem("High Severity", presenter.getHighSeverityBugs()));
+
+        conf.addSeries(series);
+
+        return chart;
     }
 
     private static class StatusItem {
