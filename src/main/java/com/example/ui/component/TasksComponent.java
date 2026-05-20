@@ -45,40 +45,33 @@ public class TasksComponent extends VerticalLayout {
         setPadding(true);
         setSpacing(true);
 
-        // Progress indicator
         progressSpan = new Span();
         progressSpan.getStyle().set("font-weight", "600");
 
-        // Grid for tasks
         tasksGrid = new Grid<>(Task.class, false);
         tasksGrid.setHeight("300px");
         tasksGrid.addClassName("tasks-grid");
 
-        // Title column
         tasksGrid.addColumn(Task::getTitle)
                 .setHeader("Task Title")
                 .setFlexGrow(1);
 
-        // Assigned to column
         tasksGrid.addColumn(task ->
             task.getAssignedTo() != null ? task.getAssignedTo().getUsername() : "Unassigned"
         )
                 .setHeader("Assigned To")
                 .setWidth("120px");
 
-        // Completion toggle column
         tasksGrid.addComponentColumn(this::createCompletionToggle)
                 .setHeader("Status")
                 .setWidth("100px")
                 .setFlexGrow(0);
 
-        // Delete button column
         tasksGrid.addComponentColumn(this::createDeleteButton)
                 .setHeader("Delete")
                 .setWidth("80px")
                 .setFlexGrow(0);
 
-        // Form for adding new task
         TextField newTaskField = new TextField("New Task");
         newTaskField.setPlaceholder("Enter task title...");
         newTaskField.setWidthFull();
@@ -145,6 +138,7 @@ public class TasksComponent extends VerticalLayout {
         deleteBtn.setEnabled(canModifyTask(task));
         return deleteBtn;
     }
+
 
     private boolean canModifyTask(Task task) {
         if (currentUser == null) return false;

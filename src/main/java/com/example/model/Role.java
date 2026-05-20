@@ -2,9 +2,15 @@ package com.example.model;
 
 import com.example.model.enums.UserRole;
 import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Entity
 @Table(name = "roles")
+@Getter
+@Setter
+@NoArgsConstructor
 public class Role {
 
     @Id
@@ -15,28 +21,6 @@ public class Role {
     @Column(unique = true, nullable = false)
     private UserRole name;
 
-    public Role() {
-    }
 
-    public Role(UserRole name) {
-        this.name = name;
-    }
-
-    // Getters and Setters
-    public Long getId() {
-        return id;
-    }
-
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public UserRole getName() {
-        return name;
-    }
-
-    public void setName(UserRole name) {
-        this.name = name;
-    }
 
 }

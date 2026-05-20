@@ -59,7 +59,6 @@ public class BugForm extends VerticalLayout {
         save.addClickListener(e -> save());
         delete.addClickListener(e -> presenter.deleteBug(bug));
 
-        // Create form layout
         FormLayout bugFormLayout = new FormLayout();
         bugFormLayout.add(
                 title,
@@ -72,10 +71,8 @@ public class BugForm extends VerticalLayout {
                 delete
         );
 
-        // Create tasks component
         tasksComponent = new TasksComponent(taskService, userService, permissionService);
 
-        // Setup layout
         setHeightFull();
         setWidth("100%");
         setSpacing(true);

@@ -151,7 +151,7 @@ public class BugListView extends VerticalLayout {
     private void showDetails() {
         if (!detailsVisible) {
             detailsVisible = true;
-            split.setSplitterPosition(70);
+            split.setSplitterPosition(50);
             toggleDetailsButton.setIcon(new Icon(VaadinIcon.ARROW_RIGHT));
         }
 

@@ -486,6 +486,5 @@ VALUES
 (29, 6, 3, 'Create scheduled reindex', 'Add cron job', false),
 (29, 3, 3, 'Test reindex job', 'Verify searchability', false);
 
-SELECT * FROM bugs;
 
 

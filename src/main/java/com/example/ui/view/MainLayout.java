@@ -1,6 +1,7 @@
 package com.example.ui.view;
 
 import com.example.service.SecurityService;
+import com.example.service.UserService;
 import com.vaadin.flow.component.applayout.AppLayout;
 import com.vaadin.flow.component.applayout.DrawerToggle;
 import com.vaadin.flow.component.button.Button;
@@ -18,9 +19,11 @@ import jakarta.annotation.security.PermitAll;
 public class MainLayout extends AppLayout {
 
     private final SecurityService securityService;
+    private final UserService userService;
 
-    public MainLayout(SecurityService securityService) {
+    public MainLayout(SecurityService securityService, UserService userService) {
         this.securityService = securityService;
+        this.userService = userService;
         createHeader();
         createDrawer();
     }
@@ -53,10 +56,12 @@ public class MainLayout extends AppLayout {
                 BugListView.class, VaadinIcon.BUG_O.create());
         SideNavItem dashBoard = new SideNavItem("Dashboard",
                 DashboardView.class, VaadinIcon.DASHBOARD.create());
-        SideNavItem users = new SideNavItem("Users",
-                UsersView.class, VaadinIcon.USERS.create());
-
-        navbar.addItem(bugList, dashBoard, users);
+        if(userService.isManager()) {
+            SideNavItem users = new SideNavItem("Users",
+                    UsersView.class, VaadinIcon.USERS.create());
+            navbar.addItem(bugList, dashBoard, users);
+        }
+        else navbar.addItem(bugList, dashBoard);
         addToDrawer(navbar);
     }
 
