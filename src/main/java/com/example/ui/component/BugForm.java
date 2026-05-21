@@ -65,6 +65,7 @@ public class BugForm extends VerticalLayout {
 
         delete.setEnabled(false);
 
+
         save.addClickListener(e -> save());
         delete.addClickListener(e -> presenter.deleteBug(bug));
 
@@ -137,10 +138,12 @@ public class BugForm extends VerticalLayout {
         if (bug == null) {
             this.bug = new Bug();
             delete.setEnabled(false);
+            delete.setVisible(false);
             tasksComponent.setBug(null, currentUser);
         } else {
             this.bug = bug;
             delete.setEnabled(true);
+            delete.setVisible(true);
             tasksComponent.setBug(bug, currentUser);
         }
 

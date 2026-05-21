@@ -1,21 +1,16 @@
 package com.example.ui.view;
 
-import com.example.model.Role;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
+import com.example.presenter.UserPresenter;
 import com.example.repository.RoleRepository;
-import com.example.service.UserService;
+import com.example.ui.component.UserForm;
 import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.Key;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
-import com.vaadin.flow.component.confirmdialog.ConfirmDialog;
-import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.icon.Icon;
-import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -25,275 +20,118 @@ import com.vaadin.flow.theme.lumo.LumoUtility;
 import jakarta.annotation.security.PermitAll;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Route(value = "users", layout = MainLayout.class)
 @PermitAll
 @PageTitle("Users Management")
 public class UsersView extends VerticalLayout {
 
-    private final UserService userService;
-    private final RoleRepository roleRepository;
-    private Grid<User> grid;
-    private Button newUserButton;
-    private ComboBox<UserRole> filterRole;
-    private Button resetFilterButton;
-    private TextField searchField;
+    private final Grid<User> grid = new Grid<>(User.class, false);
+    private final TextField searchField = new TextField("Search");
+    private final ComboBox<UserRole> filterRole = new ComboBox<>("Filter by Role");
+    private final Button newUserButton = new Button("New User");
+    private final HorizontalLayout statsLayout = new HorizontalLayout();
 
-    private HorizontalLayout statsLayout;
+    private UserForm form;
+    private final UserPresenter presenter;
 
-    public UsersView(UserService userService, RoleRepository roleRepository) {
-        this.userService = userService;
-        this.roleRepository = roleRepository;
+    public UsersView(UserPresenter presenter, RoleRepository roleRepository) {
+        this.presenter = presenter;
+        addClassName("users-view");
+        setSizeFull();
+        setPadding(true);
+        setSpacing(false);
 
-        if (!userService.isManager()) {
+        if (!presenter.isManager()) {
             add(new Span("Access denied. Only managers can view this page."));
             return;
         }
 
-        createHeader();
-        createFilters();
-        createGrid();
-        createStats();
-        refreshData();
-    }
+        form = new UserForm(presenter, roleRepository);
+        form.setWidth("400px");
+        form.setVisible(false);
 
-    private void createHeader() {
-        H2 title = new H2("Users Management");
-        newUserButton = new Button("New User", click -> openUserDialog(null));
-        newUserButton.addThemeVariants();
+        presenter.setView(this);
+        presenter.setForm(form);
 
-        HorizontalLayout header = new HorizontalLayout(title, newUserButton);
-        header.setAlignItems(Alignment.CENTER);
-        header.expand(title);
-        add(header);
-    }
+        configureGrid();
+        configureFilters();
 
-    private void createFilters() {
-        searchField = new TextField("Search");
-        searchField.setPlaceholder("Search by username...");
-        searchField.setWidth("250px");
-        searchField.addValueChangeListener(e -> refreshData(e.getValue()));
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, filterRole, newUserButton);
+        toolbar.setAlignItems(Alignment.END);
 
-        filterRole = new ComboBox<>("Filter by Role");
-        filterRole.setItems(UserRole.values());
-        filterRole.setWidth("200px");
-        filterRole.addValueChangeListener(e -> refreshData());
+        HorizontalLayout mainContent = new HorizontalLayout(grid, form);
+        mainContent.setFlexGrow(1, grid);
+        mainContent.setSizeFull();
 
-        resetFilterButton = new Button("Reset", click -> {
-            searchField.clear();
-            filterRole.clear();
-            refreshData();
-        });
+        newUserButton.addClickListener(e -> {
+            form.clearForm();
+            form.setVisible(true);});
 
-        HorizontalLayout filters = new HorizontalLayout(searchField, filterRole, resetFilterButton);
-        filters.setAlignItems(Alignment.END);
-        add(filters);
-    }
-
-    private void createGrid() {
-        grid = new Grid<>(User.class, false);
-        grid.setHeight("400px");
-
-        grid.addColumn(user -> user.getId())
-                .setHeader("ID")
-                .setWidth("60px")
-                .setSortable(true);
-
-        grid.addColumn(User::getUsername)
-                .setHeader("Username")
-                .setWidth("200px")
-                .setSortable(true);
-
-        grid.addColumn(user -> user.getRole() != null ? user.getRole().getName() : "N/A")
-                .setHeader("Role")
-                .setWidth("120px")
-                .setSortable(true);
-
-        grid.addComponentColumn(user -> createEditButton(user))
-                .setHeader("Actions")
-                .setWidth("100px")
-                .setFlexGrow(0);
-
-        grid.addComponentColumn(user -> createDeleteButton(user))
-                .setWidth("80px")
-                .setFlexGrow(0);
-
-        add(grid);
-    }
-
-    private Component createEditButton(User user) {
-        Button edit = new Button(new Icon(VaadinIcon.EDIT));
-        edit.addClickListener(click -> openUserDialog(user));
-        edit.getThemeNames().add("icon");
-        return edit;
-    }
-
-    private Component createDeleteButton(User user) {
-        Button delete = new Button(new Icon(VaadinIcon.TRASH));
-        delete.addClickListener(click -> openDeleteConfirmation(user));
-        delete.getThemeNames().add("icon");
-        delete.getThemeNames().add("error");
-        return delete;
-    }
-
-    private void openUserDialog(User user) {
-        Dialog dialog = new Dialog();
-        dialog.setHeaderTitle(user == null ? "Create User" : "Edit User");
-        dialog.setWidth("400px");
-
-        VerticalLayout content = new VerticalLayout();
-        content.setPadding(false);
-
-        TextField usernameField = new TextField("Username");
-        usernameField.setWidthFull();
-        if (user != null) {
-            usernameField.setValue(user.getUsername());
-        }
-
-        ComboBox<Role> roleCombo = new ComboBox<>("Role");
-        roleCombo.setItemLabelGenerator(r -> r.getName().toString());
-        List<Role> roles = roleRepository.findAll();
-        roleCombo.setItems(roles);
-        roleCombo.setWidthFull();
-        if (user != null && user.getRole() != null) {
-            roleCombo.setValue(user.getRole());
-        }
-
-        content.add(usernameField, roleCombo);
-
-        User finalUser = user;
-        Button saveButton = new Button("Save", click -> {
-            if (usernameField.getValue().isEmpty()) {
-                usernameField.setInvalid(true);
-                usernameField.setErrorMessage("Username cannot be empty");
-                return;
-            }
-
-            if (roleCombo.getValue() == null) {
-                roleCombo.setInvalid(true);
-                return;
-            }
-
-            User userToSave;
-            if (finalUser == null) {
-                userToSave = new User(usernameField.getValue(), roleCombo.getValue());
-            } else {
-                userToSave = finalUser;
-                userToSave.setUsername(usernameField.getValue());
-                userToSave.setRole(roleCombo.getValue());
-            }
-
-            userService.save(userToSave);
-            dialog.close();
-            refreshData();
-        });
-
-        Button cancelButton = new Button("Cancel", click -> dialog.close());
-
-        HorizontalLayout buttons = new HorizontalLayout(saveButton, cancelButton);
-        buttons.setJustifyContentMode(JustifyContentMode.END);
-
-        dialog.add(content);
-        dialog.getFooter().add(buttons);
-        dialog.open();
-    }
-
-    private void openDeleteConfirmation(User user) {
-        ConfirmDialog dialog = new ConfirmDialog();
-        dialog.setHeader("Delete User");
-        dialog.setText("Are you sure you want to delete user '" + user.getUsername() + "'?");
-        dialog.setConfirmText("Delete");
-        dialog.setConfirmButtonTheme("error primary");
-        dialog.setCancelable(true);
-        dialog.addConfirmListener(event -> {
-            userService.delete(user);
-            refreshData();
-        });
-        dialog.open();
-    }
-
-    private void createStats() {
-        statsLayout = new HorizontalLayout();
-        statsLayout.addClassNames(
-                LumoUtility.Gap.MEDIUM,
-                LumoUtility.Padding.Vertical.MEDIUM
+        add(
+                new H2("Users Management"),
+                statsLayout,
+                toolbar,
+                mainContent
         );
-        add(statsLayout);
+        expand(mainContent);
+        presenter.loadUsers(null, null);
     }
 
-    private void updateStats() {
+    private void configureGrid() {
+        grid.setWidthFull();
+        grid.setHeight("80%");
+        grid.addColumn(User::getId).setHeader("ID").setWidth("70px").setFlexGrow(0);
+        grid.addColumn(User::getUsername).setHeader("Username").setSortable(true);
+        grid.addColumn(u -> u.getRole() != null ? u.getRole().getName() : "N/A").setHeader("Role");
+
+        grid.asSingleSelect().addValueChangeListener(e -> {
+            if (e.getValue() != null) {
+                form.setUser(e.getValue());
+                form.setVisible(true);
+            } else {
+                form.setVisible(false);
+            }
+        });
+    }
+
+    private void configureFilters() {
+        searchField.setPlaceholder("Filter by name...");
+        searchField.addValueChangeListener(e -> presenter.loadUsers(e.getValue(), filterRole.getValue()));
+        filterRole.setItems(UserRole.values());
+        filterRole.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), e.getValue()));
+    }
+
+    public void showUsers(List<User> users) {
+        grid.setItems(users);
+    }
+
+    public void clearSelection() {
+        grid.asSingleSelect().clear();
+        form.setVisible(false);
+    }
+
+
+
+    public void updateStats(List<User> allUsers) {
         statsLayout.removeAll();
-
-        List<User> allUsers = userService.findAll();
-
-        long devCount = allUsers.stream()
-                .filter(u -> u.getRole() != null && u.getRole().getName() == UserRole.DEV)
-                .count();
-        long qaCount = allUsers.stream()
-                .filter(u -> u.getRole() != null && u.getRole().getName() == UserRole.QA)
-                .count();
-        long managerCount = allUsers.stream()
-                .filter(u -> u.getRole() != null && u.getRole().getName() == UserRole.MANAGER)
-                .count();
+        long devs = allUsers.stream().filter(u -> u.getRole() != null && u.getRole().getName() == UserRole.DEV).count();
+        long qas = allUsers.stream().filter(u -> u.getRole() != null && u.getRole().getName() == UserRole.QA).count();
+        long managers = allUsers.stream().filter(u -> u.getRole() != null && u.getRole().getName() == UserRole.MANAGER).count();
 
         statsLayout.add(
-                createStatCard("Total Users", String.valueOf(allUsers.size())),
-                createStatCard("Developers", String.valueOf(devCount)),
-                createStatCard("QA", String.valueOf(qaCount)),
-                createStatCard("Managers", String.valueOf(managerCount))
+                createStatCard("Total", String.valueOf(allUsers.size())),
+                createStatCard("Dev", String.valueOf(devs)),
+                createStatCard("QA", String.valueOf(qas)),
+                createStatCard("Managers", String.valueOf(managers))
         );
     }
 
     private Component createStatCard(String label, String value) {
-        VerticalLayout card = new VerticalLayout();
-        card.addClassNames(
-                LumoUtility.Border.ALL,
-                LumoUtility.BorderRadius.MEDIUM,
-                LumoUtility.Padding.MEDIUM,
-                LumoUtility.BoxSizing.BORDER
-        );
+        VerticalLayout card = new VerticalLayout(new Span(label), new Span(value));
+        card.addClassNames(LumoUtility.Border.ALL, LumoUtility.Padding.SMALL, LumoUtility.BorderRadius.MEDIUM);
         card.setSpacing(false);
-        card.setPadding(false);
-
-        Span labelSpan = new Span(label);
-        labelSpan.addClassNames(LumoUtility.FontSize.SMALL, LumoUtility.TextColor.SECONDARY);
-
-        Span valueSpan = new Span(value);
-        valueSpan.addClassNames(LumoUtility.FontSize.LARGE, LumoUtility.FontWeight.BOLD);
-
-        card.add(labelSpan, valueSpan);
+        card.setWidth("120px");
         return card;
     }
-
-    private void refreshData() {
-        refreshData("");
-    }
-
-    private void refreshData(String searchTerm) {
-        List<User> users = userService.findAll();
-
-        if (searchTerm != null && !searchTerm.isEmpty()) {
-            String lowerSearchTerm = searchTerm.toLowerCase();
-            users = users.stream()
-                    .filter(u -> u.getUsername() != null && u.getUsername().toLowerCase().contains(lowerSearchTerm))
-                    .collect(Collectors.toList());
-        }
-
-        if (filterRole.getValue() != null) {
-            users = users.stream()
-                    .filter(u -> u.getRole() != null && u.getRole().getName() == filterRole.getValue())
-                    .collect(Collectors.toList());
-        }
-
-        grid.setItems(users);
-        updateStats();
-    }
 }
-
-
-
-
-
-
-

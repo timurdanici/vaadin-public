@@ -1,0 +1,88 @@
+package com.example.ui.component;
+
+import com.example.model.Role;
+import com.example.model.User;
+import com.example.presenter.UserPresenter;
+import com.example.repository.RoleRepository;
+import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
+import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.textfield.TextField;
+import com.vaadin.flow.data.binder.Binder;
+import com.vaadin.flow.data.binder.ValidationException;
+import com.vaadin.flow.theme.lumo.LumoUtility;
+
+public class UserForm extends VerticalLayout {
+
+    private TextField username = new TextField("Username");
+    private ComboBox<Role> role = new ComboBox<>("Role");
+    private Button save = new Button("Save");
+    private Button delete = new Button("Delete");
+    private Button cancel = new Button("Cancel");
+
+    private Binder<User> binder = new Binder<>(User.class);
+    private User user;
+    private final UserPresenter presenter;
+
+    public UserForm(UserPresenter presenter, RoleRepository roleRepository) {
+        this.presenter = presenter;
+
+        // Визуальное оформление "карточки"
+        addClassNames(LumoUtility.Background.CONTRAST_5, LumoUtility.Padding.MEDIUM, LumoUtility.BorderRadius.MEDIUM);
+
+        role.setItems(roleRepository.findAll());
+        role.setItemLabelGenerator(r -> r.getName().toString());
+
+        binder.bindInstanceFields(this);
+
+        HorizontalLayout buttons = new HorizontalLayout(save, delete, cancel);
+        save.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
+        delete.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        cancel.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+
+        save.addClickListener(e -> save());
+        delete.addClickListener(e -> presenter.deleteUser(user));
+        cancel.addClickListener(e -> {
+            setVisible(false);
+            presenter.loadUsers(null, null); // Просто сброс выделения
+        });
+
+        FormLayout formLayout = new FormLayout(username, role);
+        formLayout.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1)); // В колонку
+
+        add(formLayout, buttons);
+    }
+
+    public void setUser(User user) {
+        this.user = user;
+        if (user != null && user.getId() != null) {
+            binder.readBean(user);
+            delete.setVisible(true);
+        } else {
+            this.user = new User();
+            binder.readBean(this.user);
+            delete.setVisible(false);
+        }
+    }
+
+    public void clearForm(){
+        username.clear();
+        role.clear();
+    }
+
+    private void save() {
+        try {
+            if(this.user == null){
+                this.user = new User();
+            }
+            binder.writeBean(user);
+            presenter.saveUser(user);
+
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+}
