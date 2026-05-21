@@ -49,8 +49,11 @@ public class TasksComponent extends VerticalLayout {
         progressSpan.getStyle().set("font-weight", "600");
 
         tasksGrid = new Grid<>(Task.class, false);
-        tasksGrid.setHeight("300px");
+        tasksGrid.setHeight("200px");
+        tasksGrid.setAllRowsVisible(false);
         tasksGrid.addClassName("tasks-grid");
+
+        tasksGrid.setMinWidth("100%");
 
         tasksGrid.addColumn(Task::getTitle)
                 .setHeader("Task Title")
@@ -109,6 +112,8 @@ public class TasksComponent extends VerticalLayout {
         detailsSection.setOpened(true);
         detailsSection.setWidthFull();
 
+        setHeight(null);
+        setPadding(false);
         add(progressSpan, detailsSection);
     }
 

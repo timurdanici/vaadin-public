@@ -46,7 +46,6 @@ public class UsersView extends VerticalLayout {
         this.userService = userService;
         this.roleRepository = roleRepository;
 
-        // Check if user is manager
         if (!userService.isManager()) {
             add(new Span("Access denied. Only managers can view this page."));
             return;
@@ -96,31 +95,26 @@ public class UsersView extends VerticalLayout {
         grid = new Grid<>(User.class, false);
         grid.setHeight("400px");
 
-        // ID Column
         grid.addColumn(user -> user.getId())
                 .setHeader("ID")
                 .setWidth("60px")
                 .setSortable(true);
 
-        // Username Column
         grid.addColumn(User::getUsername)
                 .setHeader("Username")
                 .setWidth("200px")
                 .setSortable(true);
 
-        // Role Column
         grid.addColumn(user -> user.getRole() != null ? user.getRole().getName() : "N/A")
                 .setHeader("Role")
                 .setWidth("120px")
                 .setSortable(true);
 
-        // Edit Button Column
         grid.addComponentColumn(user -> createEditButton(user))
                 .setHeader("Actions")
                 .setWidth("100px")
                 .setFlexGrow(0);
 
-        // Delete Button Column
         grid.addComponentColumn(user -> createDeleteButton(user))
                 .setWidth("80px")
                 .setFlexGrow(0);
@@ -279,7 +273,6 @@ public class UsersView extends VerticalLayout {
     private void refreshData(String searchTerm) {
         List<User> users = userService.findAll();
 
-        // Apply search filter
         if (searchTerm != null && !searchTerm.isEmpty()) {
             String lowerSearchTerm = searchTerm.toLowerCase();
             users = users.stream()
@@ -287,7 +280,6 @@ public class UsersView extends VerticalLayout {
                     .collect(Collectors.toList());
         }
 
-        // Apply role filter
         if (filterRole.getValue() != null) {
             users = users.stream()
                     .filter(u -> u.getRole() != null && u.getRole().getName() == filterRole.getValue())

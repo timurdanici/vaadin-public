@@ -487,4 +487,10 @@ VALUES
 (29, 3, 3, 'Test reindex job', 'Verify searchability', false);
 
 
+INSERT INTO bug_comments (bug_id, user_id, text)
+VALUES
+
+-- LOGIN BUG
+(1,4,'Reproduced on Chrome 122'),
+(1,10,'Reproduced on Chrome 122');
 

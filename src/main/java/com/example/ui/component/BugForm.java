@@ -9,8 +9,10 @@ import com.example.service.UserService;
 import com.example.service.TaskService;
 import com.example.service.CommentPermissionService;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
@@ -54,6 +56,13 @@ public class BugForm extends VerticalLayout {
 
         configureValidation();
 
+        HorizontalLayout buttons = new HorizontalLayout(save, delete);
+        save.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
+        delete.addThemeVariants(ButtonVariant.LUMO_ERROR);
+        buttons.setJustifyContentMode(JustifyContentMode.EVENLY);
+        save.setWidth("25%");
+        delete.setWidth("25%");
+
         delete.setEnabled(false);
 
         save.addClickListener(e -> save());
@@ -67,13 +76,12 @@ public class BugForm extends VerticalLayout {
                 status,
                 reporter,
                 assignee,
-                save,
-                delete
+                buttons
         );
 
         tasksComponent = new TasksComponent(taskService, userService, permissionService);
 
-        setHeightFull();
+        setHeight(null);
         setWidth("100%");
         setSpacing(true);
         setPadding(true);
@@ -81,7 +89,7 @@ public class BugForm extends VerticalLayout {
         bugFormLayout.setWidthFull();
 
         add(bugFormLayout, tasksComponent);
-        setFlexGrow(1, tasksComponent);
+//        setFlexGrow(1, tasksComponent);
     }
 
     private void configureValidation() {

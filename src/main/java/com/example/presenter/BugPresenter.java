@@ -39,7 +39,6 @@ public class BugPresenter {
                 userService.getAllQAUsers()
         );
 
-        // Set current user in form for tasks component
         form.setCurrentUser(userService.getCurrentUser());
     }
 

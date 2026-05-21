@@ -83,7 +83,6 @@ public class BugListView extends VerticalLayout {
             form.setBug(selected);
             comments.setBug(selected);
 
-            // Setup callback to refresh grid row when tasks progress changes
             if (selected != null) {
                 form.setOnTasksProgressChange(() -> grid.getDataProvider().refreshItem(selected));
             }
@@ -115,10 +114,13 @@ public class BugListView extends VerticalLayout {
         VerticalLayout formAndComments = new VerticalLayout(form, comments);
         formAndComments.setPadding(false);
         formAndComments.setSpacing(true);
-        formAndComments.setSizeFull();
+        formAndComments.setHeightFull();
 
-        formAndComments.getStyle().set("overflow", "auto");
+        formAndComments.getStyle().set("overflow-y", "auto");
+        formAndComments.getStyle().set("display", "block");
 
+        form.setHeight(null);
+        comments.setHeight(null);
 
         split = new SplitLayout(grid, formAndComments);
         split.setSplitterPosition(100);

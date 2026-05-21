@@ -7,7 +7,9 @@ import com.example.service.BugCommentService;
 import com.example.service.CommentPermissionService;
 import com.example.service.UserService;
 import com.vaadin.flow.component.Component;
+import com.vaadin.flow.component.UI;
 import com.vaadin.flow.component.button.Button;
+import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
@@ -31,11 +33,15 @@ public class CommentsComponent extends VerticalLayout {
     private Button addCommentButton;
     private Bug currentBug;
 
+    private boolean isExpanded = false;
+
 public CommentsComponent(BugCommentRepository commentRepository, UserService userService, CommentPermissionService permissionService, BugCommentService commentService) {
         this.commentRepository = commentRepository;
         this.userService = userService;
         this.permissionService = permissionService;
         this.commentService = commentService;
+
+        setHeight(null);
         setWidthFull();
         add(new Span("Comments"));
 
@@ -55,10 +61,38 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         inputLayout.setPadding(false);
         inputLayout.setSpacing(true);
         add(inputLayout);
-    }
+
+    this.getElement().executeJs(
+            "const style = document.createElement('style');" +
+                    "style.innerHTML = ` " +
+                    "  .comment-card .comment-actions { " +
+                    "    opacity: 0; " +
+                    "    transition: opacity 0.2s ease-in-out; " +
+                    "    pointer-events: none; " +
+                    "  } " +
+                    "  .comment-card:hover { " +
+                    "    background-color: var(--lumo-contrast-5pct) !important; " +
+                    "  } " +
+                    "  .comment-card:hover .comment-actions { " +
+                    "    opacity: 1; " +
+                    "    pointer-events: auto; " +
+                    "  } " +
+                    "  .small-action-btn { " +
+                    "    width: 24px !important; " +
+                    "    height: 24px !important; " +
+                    "    min-width: 24px !important; " +
+                    "    padding: 0 !important; " +
+                    "    margin-left: 4px; " +
+                    "  } " +
+                    "`; " +
+                    "document.head.appendChild(style);"
+    );
+
+}
 
     public void setBug(Bug bug) {
         this.currentBug = bug;
+        this.isExpanded = false;
         updateComments();
         commentInput.clear();
 
@@ -82,14 +116,45 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         if (comments.isEmpty()) {
             commentsList.add(new Span("No comments yet"));
         } else {
-            for (BugComment comment : comments) {
+
+            int limit = 5;
+            boolean hasMore = comments.size() > limit;
+
+            List<BugComment> displayList;
+            if(hasMore && !isExpanded) {
+                displayList = comments.subList(0,limit);
+            }else{
+                displayList=comments;
+            }
+
+            for (BugComment comment : displayList) {
                 commentsList.add(createCommentCard(comment));
             }
+
+            if(hasMore && !isExpanded) {
+                Button showAllBtn = new Button("Show all ("+comments.size()+")", e -> {
+                   isExpanded = true;
+                   updateComments();
+                });
+                showAllBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+                showAllBtn.setWidthFull();
+                commentsList.add(showAllBtn);
+            }
+
+            else if(hasMore && isExpanded) {
+                Button showLessBtn = new Button("Show less", e -> {
+                    isExpanded = false;
+                    updateComments();
+                });
+                showLessBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY);
+                showLessBtn.setWidthFull();
+                commentsList.add(showLessBtn);
+            }
+
         }
     }
 
     private Component createCommentCard(BugComment comment) {
-
         Div card = new Div();
         card.setWidthFull();
         card.addClassName("comment-card");
@@ -97,75 +162,91 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         card.getStyle()
                 .set("position", "relative")
                 .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("border-radius", "6px")
-                .set("padding", "12px")
-                .set("background-color", "var(--lumo-contrast-5pct)");
+                .set("border-radius", "8px")
+                .set("padding", "8px 12px")
+                .set("background-color", "var(--lumo-base-color)");
 
         Paragraph author = new Paragraph(comment.getAuthor().getUsername());
-        author.getStyle()
-                .set("font-weight", "600")
-                .set("margin", "0");
+        author.getStyle().set("font-weight", "600").set("margin", "0").set("font-size", "var(--lumo-font-size-s)");
 
         Span time = new Span(comment.getCreatedAt().toString());
-        time.getStyle()
-                .set("font-size", "12px")
-                .set("color", "var(--lumo-secondary-text-color)");
+        time.getStyle().set("font-size", "var(--lumo-font-size-xxs)").set("color", "var(--lumo-secondary-text-color)");
 
-        Paragraph text = new Paragraph(comment.getText());
-        text.getStyle().set("margin", "8px 0 0 0");
+        Paragraph textDisplay = new Paragraph(comment.getText());
+        textDisplay.getStyle().set("margin", "4px 0 0 0").set("font-size", "var(--lumo-font-size-m)");
 
-        VerticalLayout content = new VerticalLayout(author, time, text);
-        content.setPadding(false);
-        content.setSpacing(false);
+        VerticalLayout editLayout = new VerticalLayout();
+        editLayout.setPadding(false);
+        editLayout.setSpacing(true);
+        editLayout.setVisible(false);
 
+        TextArea editArea = new TextArea();
+        editArea.setWidthFull();
+        editArea.setValue(comment.getText());
+
+        Button saveBtn = new Button("Save", e -> {
+            commentService.updateComment(comment, editArea.getValue());
+            updateComments();
+        });
+        saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_SUCCESS);
+
+        Button cancelBtn = new Button("Cancel", e -> {
+            editLayout.setVisible(false);
+            textDisplay.setVisible(true);
+        });
+        cancelBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY, ButtonVariant.LUMO_SMALL);
+
+        editLayout.add(editArea, new HorizontalLayout(saveBtn, cancelBtn));
 
         HorizontalLayout actions = new HorizontalLayout();
         actions.addClassName("comment-actions");
-
         actions.setSpacing(false);
-        actions.setPadding(false);
-
         actions.getStyle()
                 .set("position", "absolute")
-                .set("right", "8px")
                 .set("top", "8px")
-                .set("align-items", "center");
+                .set("right", "8px");
 
         if (permissionService.canEdit(comment)) {
+            Icon editIcon = VaadinIcon.EDIT.create();
+            editIcon.setSize("14px");
 
-            Icon edit = VaadinIcon.EDIT.create();
-            edit.setSize("16px");
+            Button editBtn = new Button(editIcon);
+            editBtn.addClassName("small-action-btn");
+            editBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+            editBtn.getStyle().set("color", "#2980b9");
 
-            edit.getStyle()
-                    .set("cursor", "pointer")
-                    .set("color", "var(--lumo-primary-text-color)");
-
-            edit.addClickListener(e -> openEditDialog(comment));
-
-            actions.add(edit);
+            editBtn.addClickListener(e -> {
+                textDisplay.setVisible(false);
+                editLayout.setVisible(true);
+                editArea.focus();
+            });
+            actions.add(editBtn);
         }
 
         if (permissionService.canDelete(comment)) {
+            Icon deleteIcon = VaadinIcon.TRASH.create();
+            deleteIcon.setSize("14px");
 
-            Icon delete = VaadinIcon.TRASH.create();
-            delete.setSize("16px");
+            Button deleteBtn = new Button(deleteIcon);
+            deleteBtn.addClassName("small-action-btn");
+            deleteBtn.addThemeVariants(ButtonVariant.LUMO_TERTIARY_INLINE);
+            deleteBtn.getStyle().set("color", "#e74c3c");
 
-            delete.getStyle()
-                    .set("cursor", "pointer")
-                    .set("color", "var(--lumo-error-text-color)");
-
-            delete.addClickListener(e -> {
+            deleteBtn.addClickListener(e -> {
                 commentService.deleteComment(comment);
                 updateComments();
             });
-
-            actions.add(delete);
+            actions.add(deleteBtn);
         }
 
-        card.add(content, actions);
+        VerticalLayout body = new VerticalLayout(author, time, textDisplay, editLayout);
+        body.setPadding(false);
+        body.setSpacing(false);
 
+        card.add(body, actions);
         return card;
     }
+
 
     private void openEditDialog(BugComment comment) {
 
@@ -199,6 +280,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         }
 
         commentService.addComment(currentBug, text);
+        isExpanded = true;
         updateComments();
         commentInput.clear();
     }
