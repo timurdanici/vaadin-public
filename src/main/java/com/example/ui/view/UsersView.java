@@ -65,7 +65,7 @@ public class UsersView extends VerticalLayout {
         mainContent.setSizeFull();
 
         newUserButton.addClickListener(e -> {
-            form.clearForm();
+            form.setUser(new User());
             form.setVisible(true);});
 
         add(
@@ -98,8 +98,10 @@ public class UsersView extends VerticalLayout {
     private void configureFilters() {
         searchField.setPlaceholder("Filter by name...");
         searchField.addValueChangeListener(e -> presenter.loadUsers(e.getValue(), filterRole.getValue()));
+        searchField.setClearButtonVisible(true);
         filterRole.setItems(UserRole.values());
         filterRole.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), e.getValue()));
+        filterRole.setClearButtonVisible(true);
     }
 
     public void showUsers(List<User> users) {

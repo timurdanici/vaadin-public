@@ -28,6 +28,7 @@ CREATE TABLE bugs (
                       status ENUM('OPEN','IN_PROGRESS','TESTING','DONE'),
 
                       reporter_id BIGINT,
+                      reporter_name VARCHAR(100) NOT NULL,
                       assignee_id BIGINT,
 
                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
@@ -49,7 +50,8 @@ CREATE TABLE bug_comments (
                                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
                                CONSTRAINT fk_comments_bug
-                                   FOREIGN KEY (bug_id) REFERENCES bugs(id),
+                                   FOREIGN KEY (bug_id) REFERENCES bugs(id)
+                                       ON DELETE CASCADE,
 
                                CONSTRAINT fk_comments_user
                                    FOREIGN KEY (user_id) REFERENCES users(id)
@@ -109,124 +111,124 @@ INSERT INTO users (username, role_id) VALUES
                                           ('Yara', 2),
                                           ('Zack', 1);
 INSERT INTO bugs
-(title, description, severity, status, reporter_id, assignee_id)
+(title, description, severity, status, reporter_id, reporter_name, assignee_id)
 VALUES
 
     ('Login button not working on Chrome',
      'Clicking login does nothing after form submit',
-     'CRITICAL','OPEN',4,2),
+     'CRITICAL','OPEN',4,'Diana',2),
 
     ('Password reset email not sent',
      'Users never receive reset email from SMTP service',
-     'CRITICAL','IN_PROGRESS',5,3),
+     'CRITICAL','IN_PROGRESS',5,'Ethan',3),
 
     ('Dashboard loads too slowly',
      'Initial load exceeds 12 seconds on production',
-     'HIGH','OPEN',1,6),
+     'HIGH','OPEN',1,'Alice',6),
 
     ('UI misalignment in settings page',
      'Buttons overlap in Safari browser',
-     'MEDIUM','TESTING',4,7),
+     'MEDIUM','TESTING',4,'Diana',7),
 
     ('Search results not filtered correctly',
      'Status filter does not update grid results',
-     'HIGH','IN_PROGRESS',5,2),
+     'HIGH','IN_PROGRESS',5,'Ethan',2),
 
     ('File upload crashes backend',
      'Large files cause 500 error in upload service',
-     'CRITICAL','OPEN',8,10),
+     'CRITICAL','OPEN',8,'Henry',10),
 
     ('Notification badge stuck at zero',
      'Unread counter does not refresh after read',
-     'LOW','DONE',11,12),
+     'LOW','DONE',11,'Karen',12),
 
     ('Dark mode text invisible',
      'Text blends into background in dark theme',
-     'MEDIUM','DONE',4,6),
+     'MEDIUM','DONE',4,'Diana',6),
 
     ('Pagination duplicates records',
      'Last page shows repeated items',
-     'MEDIUM','IN_PROGRESS',9,7),
+     'MEDIUM','IN_PROGRESS',9,'Irene',7),
 
     ('Session timeout too aggressive',
      'Users logged out after 2 minutes idle',
-     'HIGH','OPEN',5,2),
+     'HIGH','OPEN',5,'Ethan',2),
 
     ('OAuth login fails intermittently',
      'Google login throws random exceptions',
-     'CRITICAL','OPEN',10,19),
+     'CRITICAL','OPEN',10,'Jack',19),
 
     ('Memory leak in backend service',
      'RAM usage grows continuously under load',
-     'CRITICAL','OPEN',1,10),
+     'CRITICAL','OPEN',1,'Alice',10),
 
     ('Incorrect timezone conversion',
      'Displayed time is always UTC instead of local',
-     'MEDIUM','TESTING',12,14),
+     'MEDIUM','TESTING',12,'Leo',14),
 
     ('Broken footer link',
      'Privacy policy returns 404 error',
-     'LOW','DONE',6,15),
+     'LOW','DONE',6,'Frank',15),
 
     ('Graph chart not rendering',
      'Analytics page shows blank chart component',
-     'HIGH','TESTING',7,16),
+     'HIGH','TESTING',7,'Grace',16),
 
     ('Export CSV fails for large datasets',
      'Server throws timeout exception',
-     'CRITICAL','IN_PROGRESS',3,13),
+     'CRITICAL','IN_PROGRESS',3,'Charlie',13),
 
     ('User avatar upload slow',
      'Image upload takes more than 20 seconds',
-     'MEDIUM','OPEN',8,17),
+     'MEDIUM','OPEN',8,'Henry',17),
 
     ('Settings not saved after refresh',
      'User preferences reset after reload',
-     'HIGH','IN_PROGRESS',9,18),
+     'HIGH','IN_PROGRESS',9,'Irene',18),
 
     ('Role permission bug',
      'QA users can delete bugs accidentally',
-     'CRITICAL','OPEN',14,23),
+     'CRITICAL','OPEN',14,'Nathan',23),
 
     ('Search performance degraded',
      'Query execution time increases under load',
-     'HIGH','TESTING',11,20),
+     'HIGH','TESTING',11,'Karen',20),
 
     ('Language switch resets session',
      'Changing locale logs out user',
-     'MEDIUM','OPEN',12,21),
+     'MEDIUM','OPEN',12,'Leo',21),
 
     ('Duplicate email notifications',
      'Users receive multiple identical emails',
-     'LOW','DONE',13,22),
+     'LOW','DONE',13,'Mona',22),
 
     ('API returns intermittent 500 error',
      'GET /api/users randomly fails',
-     'CRITICAL','OPEN',2,8),
+     'CRITICAL','OPEN',2,'Bob',8),
 
     ('UI freezes on bug list',
      'Grid becomes unresponsive after filtering',
-     'HIGH','IN_PROGRESS',5,3),
+     'HIGH','IN_PROGRESS',5,'Ethan',3),
 
     ('Comment section not updating',
      'New comments do not appear until refresh',
-     'MEDIUM','TESTING',4,6),
+     'MEDIUM','TESTING',4,'Diana',6),
 
     ('Assignee dropdown empty',
      'No users shown in assignment selector',
-     'HIGH','OPEN',1,2),
+     'HIGH','OPEN',1,'Alice',2),
 
     ('Bug status not persisting',
      'Status resets after update',
-     'CRITICAL','IN_PROGRESS',9,10),
+     'CRITICAL','IN_PROGRESS',9,'Irene',10),
 
     ('Mobile layout broken on iOS',
      'Buttons overflow screen width',
-     'MEDIUM','OPEN',8,7),
+     'MEDIUM','OPEN',8,'Henry',7),
 
     ('Search index not updated',
      'New bugs not searchable immediately',
-     'HIGH','TESTING',3,6);
+     'HIGH','TESTING',3,'Charlie',6);
 
 
 INSERT INTO bug_comments (bug_id, user_id, text)

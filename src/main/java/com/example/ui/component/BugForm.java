@@ -5,6 +5,7 @@ import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import com.example.presenter.BugPresenter;
+import com.example.service.BugService;
 import com.example.service.UserService;
 import com.example.service.TaskService;
 import com.example.service.CommentPermissionService;
@@ -41,7 +42,9 @@ public class BugForm extends VerticalLayout {
     private final TasksComponent tasksComponent;
     private User currentUser;
 
-    UserService userService;
+    private UserService userService;
+    private BugService bugService;
+
 
     public BugForm(BugPresenter presenter, UserService userService, TaskService taskService, CommentPermissionService permissionService) {
         this.presenter = presenter;

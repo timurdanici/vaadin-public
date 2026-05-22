@@ -35,12 +35,16 @@ public class BugService {
                         bug.getAssignee() == null) {
                     throw new RuntimeException("Manager must select users");
                 }
+                bug.setReporterName(
+                        bug.getReporter().getUsername()
+                );
 
             } else {
 
                 bug.setReporter(
                         userService.getCurrentUser()
                 );
+                bug.setReporterName(userService.getCurrentUser().getUsername());
 
                 bug.setAssignee(
                         userService.getRandomQA()

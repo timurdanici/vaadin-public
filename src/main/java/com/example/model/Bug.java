@@ -39,6 +39,9 @@ public class Bug {
     @JoinColumn(name = "reporter_id")
     private User reporter;
 
+    @Column(name = "reporter_name")
+    private String reporterName;
+
     @ManyToOne
     @JoinColumn(name = "assignee_id")
     private User assignee;

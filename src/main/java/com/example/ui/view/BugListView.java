@@ -74,7 +74,7 @@ public class BugListView extends VerticalLayout {
         grid.addComponentColumn(this::createProgressBar)
                 .setHeader("Progress");
 
-        grid.addColumn(bug -> bug.getAssignee() != null ? bug.getAssignee().getUsername() : "-")
+        grid.addColumn(bug -> bug.getAssignee() != null ? bug.getAssignee().getUsername() : "Not assigned")
                 .setHeader("Assignee");
 
         grid.asSingleSelect().addValueChangeListener(e -> {
@@ -170,7 +170,6 @@ public class BugListView extends VerticalLayout {
     private ProgressBar createProgressBar(Bug bug) {
         ProgressBar bar = new ProgressBar();
 
-        // Get progress from tasks
         double taskProgress = taskService.getProgressPercentage(bug.getId());
         double progress = taskProgress / 100.0;
 

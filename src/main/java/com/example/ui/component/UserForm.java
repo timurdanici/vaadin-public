@@ -8,6 +8,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
+import com.vaadin.flow.component.notification.Notification;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
@@ -30,7 +31,6 @@ public class UserForm extends VerticalLayout {
     public UserForm(UserPresenter presenter, RoleRepository roleRepository) {
         this.presenter = presenter;
 
-        // Визуальное оформление "карточки"
         addClassNames(LumoUtility.Background.CONTRAST_5, LumoUtility.Padding.MEDIUM, LumoUtility.BorderRadius.MEDIUM);
 
         role.setItems(roleRepository.findAll());
@@ -47,11 +47,11 @@ public class UserForm extends VerticalLayout {
         delete.addClickListener(e -> presenter.deleteUser(user));
         cancel.addClickListener(e -> {
             setVisible(false);
-            presenter.loadUsers(null, null); // Просто сброс выделения
+            presenter.loadUsers(null, null);
         });
 
         FormLayout formLayout = new FormLayout(username, role);
-        formLayout.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1)); // В колонку
+        formLayout.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
         add(formLayout, buttons);
     }
@@ -69,8 +69,7 @@ public class UserForm extends VerticalLayout {
     }
 
     public void clearForm(){
-        username.clear();
-        role.clear();
+        setUser(new User());
     }
 
     private void save() {
@@ -82,7 +81,8 @@ public class UserForm extends VerticalLayout {
             presenter.saveUser(user);
 
         } catch (Exception e) {
-            e.printStackTrace();
+            Notification.show("Error while saving user");
+            throw new RuntimeException(e);
         }
     }
 }
