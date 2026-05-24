@@ -14,6 +14,16 @@ public interface BugRepository extends JpaRepository<Bug, Long> {
 
     List<Bug> findByStatus(BugStatus bugStatus);
 
+    List<Bug> findByAssigneeId(Long userId);
+
+    @Modifying
+    @Query("""
+        UPDATE Bug b
+        SET b.assignee = :newAssignee
+        WHERE b.assignee.id = :userId
+    """)
+    void reassignAssignee(Long userId, Long newAssignee);
+
     @Modifying
     @Query("""
         UPDATE Bug b
@@ -25,8 +35,9 @@ public interface BugRepository extends JpaRepository<Bug, Long> {
     @Modifying
     @Query("""
         UPDATE Bug b
-        SET b.reporter = null 
-        WHERE b.reporter.id= :userId
-        """)
-    void clearReporter(Long userId);
+        SET b.reporterName = (SELECT u.username FROM User u WHERE u.id = b.reporter.id),
+            b.reporter = null
+        WHERE b.reporter.id = :userId
+    """)
+    void clearReporterWithName(Long userId);
 }

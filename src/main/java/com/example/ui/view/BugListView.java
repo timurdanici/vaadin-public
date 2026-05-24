@@ -1,6 +1,7 @@
 package com.example.ui.view;
 
 import com.example.model.Bug;
+import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.presenter.BugPresenter;
 import com.example.repository.BugCommentRepository;
@@ -10,6 +11,7 @@ import com.example.service.TaskService;
 import com.example.service.BugCommentService;
 import com.example.ui.component.BugForm;
 import com.example.ui.component.CommentsComponent;
+import com.example.ui.component.TasksComponent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
@@ -18,6 +20,7 @@ import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.progressbar.ProgressBar;
 import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.router.PageTitle;
@@ -36,6 +39,7 @@ public class BugListView extends VerticalLayout {
 
     private final BugForm form;
     private final CommentsComponent comments;
+    private final TasksComponent tasksComponent;
 
     private final BugPresenter presenter;
     private final TaskService taskService;
@@ -43,6 +47,7 @@ public class BugListView extends VerticalLayout {
     private ComboBox<BugStatus> filterStatus = new ComboBox<>("Filter by Status");
     private Button newBugButton = new Button("New Bug");
     private List<Bug> allBugs = List.of();
+    private User currentUser;
 
     private Button toggleDetailsButton = new Button(new Icon(VaadinIcon.ARROW_LEFT));
 
@@ -56,16 +61,13 @@ public class BugListView extends VerticalLayout {
         this.taskService = taskService;
         presenter.setView(this);
 
-        form = new BugForm(presenter, userService, taskService, commentPermissionService);
+        form = new BugForm(presenter, userService);
         comments = new CommentsComponent(commentRepository, userService,  commentPermissionService, bugCommentService);
+        tasksComponent = new TasksComponent(taskService, userService, commentPermissionService);
 
         presenter.initForm(form);
         grid.setColumns("title", "status");
         grid.setSizeFull();
-        grid.asSingleSelect().addValueChangeListener(e -> {
-            form.setBug(e.getValue());
-            comments.setBug(e.getValue());
-        });
 
         grid.addComponentColumn(this::createSeverityBadge)
                 .setHeader("Severity")
@@ -82,12 +84,10 @@ public class BugListView extends VerticalLayout {
 
             form.setBug(selected);
             comments.setBug(selected);
+            tasksComponent.setBug(selected, currentUser);
 
             if (selected != null) {
-                form.setOnTasksProgressChange(() -> grid.getDataProvider().refreshItem(selected));
-            }
-
-            if (selected != null) {
+                tasksComponent.setOnProgressChange(() -> grid.getDataProvider().refreshItem(selected));
                 showDetails();
             } else {
                 hideDetails();
@@ -98,8 +98,8 @@ public class BugListView extends VerticalLayout {
 
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
-        toolbar.setJustifyContentMode(JustifyContentMode.BETWEEN);
-        toolbar.setDefaultVerticalComponentAlignment(Alignment.CENTER);
+        toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
+        toolbar.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
         toolbar.add(filterStatus, toggleDetailsButton);
 
         toggleDetailsButton.addClickListener(e -> {
@@ -111,7 +111,7 @@ public class BugListView extends VerticalLayout {
             }
         });
 
-        VerticalLayout formAndComments = new VerticalLayout(form, comments);
+        VerticalLayout formAndComments = new VerticalLayout(form, tasksComponent, comments);
         formAndComments.setPadding(false);
         formAndComments.setSpacing(true);
         formAndComments.setHeightFull();
@@ -119,7 +119,9 @@ public class BugListView extends VerticalLayout {
         formAndComments.getStyle().set("overflow-y", "auto");
         formAndComments.getStyle().set("display", "block");
 
+
         form.setHeight(null);
+        tasksComponent.setHeight(null);
         comments.setHeight(null);
 
         split = new SplitLayout(grid, formAndComments);
@@ -220,5 +222,9 @@ public class BugListView extends VerticalLayout {
             action.run();
             clearForm();
         });
+    }
+
+    public void setCurrentUser(User user) {
+        this.currentUser = user;
     }
 }

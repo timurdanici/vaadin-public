@@ -4,6 +4,7 @@ import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.presenter.UserPresenter;
 import com.example.repository.RoleRepository;
+import com.example.service.UserService;
 import com.example.ui.component.UserForm;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -13,6 +14,7 @@ import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
@@ -35,7 +37,7 @@ public class UsersView extends VerticalLayout {
     private UserForm form;
     private final UserPresenter presenter;
 
-    public UsersView(UserPresenter presenter, RoleRepository roleRepository) {
+    public UsersView(UserPresenter presenter, RoleRepository roleRepository, com.example.service.UserService userService) {
         this.presenter = presenter;
         addClassName("users-view");
         setSizeFull();
@@ -47,7 +49,7 @@ public class UsersView extends VerticalLayout {
             return;
         }
 
-        form = new UserForm(presenter, roleRepository);
+        form = new UserForm(presenter, roleRepository, userService);
         form.setWidth("400px");
         form.setVisible(false);
 
@@ -58,7 +60,7 @@ public class UsersView extends VerticalLayout {
         configureFilters();
 
         HorizontalLayout toolbar = new HorizontalLayout(searchField, filterRole, newUserButton);
-        toolbar.setAlignItems(Alignment.END);
+        toolbar.setAlignItems(FlexComponent.Alignment.END);
 
         HorizontalLayout mainContent = new HorizontalLayout(grid, form);
         mainContent.setFlexGrow(1, grid);

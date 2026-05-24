@@ -1,17 +1,18 @@
 package com.example.service;
 
 
+import com.example.model.Bug;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.repository.BugCommentRepository;
 import com.example.repository.BugRepository;
+import com.example.repository.TaskRepository;
 import com.example.repository.UserRepository;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
 
@@ -21,12 +22,14 @@ public class UserService {
     private final UserRepository userRepository;
     private final BugCommentRepository bugCommentRepository;
     private final BugRepository bugRepository;
+    private final TaskRepository taskRepository;
     private final Random random = new Random();
 
-    public UserService(UserRepository userRepository,  BugCommentRepository bugCommentRepository, BugRepository bugRepository) {
+    public UserService(UserRepository userRepository,  BugCommentRepository bugCommentRepository, BugRepository bugRepository, TaskRepository taskRepository) {
         this.userRepository = userRepository;
         this.bugCommentRepository = bugCommentRepository;
         this.bugRepository = bugRepository;
+        this.taskRepository = taskRepository;
     }
 
     public List<User> findAll() {
@@ -37,12 +40,31 @@ public class UserService {
         return userRepository.save(user);
     }
 
+    public List<Bug> getAssignedBugs(User user) {
+        return bugRepository.findByAssigneeId(user.getId());
+    }
+
     @Transactional
     public void delete(User user) {
         bugCommentRepository.deleteByAuthor(user);
         bugRepository.clearAssignee(user.getId());
-        bugRepository.clearReporter(user.getId());
+        bugRepository.clearReporterWithName(user.getId());
+        taskRepository.clearAssignedTo(user.getId());
         userRepository.delete(user);
+    }
+
+    @Transactional
+    public void deleteWithReassignment(User userToDelete, User newAssignee) {
+        // Reassign bugs
+        bugRepository.reassignAssignee(userToDelete.getId(), newAssignee.getId());
+        // Reassign tasks
+        taskRepository.reassignAssignedTo(userToDelete.getId(), newAssignee.getId());
+        // Delete comments
+        bugCommentRepository.deleteByAuthor(userToDelete);
+        // Save reporter name and clear reporter (preserves history)
+        bugRepository.clearReporterWithName(userToDelete.getId());
+        // Delete user
+        userRepository.delete(userToDelete);
     }
 
     public User getCurrentUser() {

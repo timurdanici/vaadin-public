@@ -68,7 +68,22 @@ public class UserPresenter {
 
     public void deleteUser(User user) {
         if (user != null && user.getId() != null) {
+            var assignedBugs = userService.getAssignedBugs(user);
+
+            if (!assignedBugs.isEmpty()) {
+                form.showReassignDialog(user, assignedBugs.size());
+                return;
+            }
+
             userService.delete(user);
+            loadUsers(null, null);
+            view.clearSelection();
+        }
+    }
+
+    public void deleteUserWithReassignment(User userToDelete, User newAssignee) {
+        if (userToDelete != null && userToDelete.getId() != null && newAssignee != null) {
+            userService.deleteWithReassignment(userToDelete, newAssignee);
             loadUsers(null, null);
             view.clearSelection();
         }

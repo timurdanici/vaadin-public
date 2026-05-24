@@ -40,6 +40,7 @@ public class BugPresenter {
         );
 
         form.setCurrentUser(userService.getCurrentUser());
+        view.setCurrentUser(userService.getCurrentUser());
     }
 
     public void createNewBug() {

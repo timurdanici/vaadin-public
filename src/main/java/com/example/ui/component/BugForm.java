@@ -5,18 +5,16 @@ import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import com.example.presenter.BugPresenter;
-import com.example.service.BugService;
 import com.example.service.UserService;
-import com.example.service.TaskService;
-import com.example.service.CommentPermissionService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.formlayout.FormLayout;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.orderedlayout.VerticalLayout;
+import com.vaadin.flow.component.orderedlayout.FlexComponent;
 import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
-import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 
@@ -39,14 +37,8 @@ public class BugForm extends VerticalLayout {
 
     private Bug bug;
     private final BugPresenter presenter;
-    private final TasksComponent tasksComponent;
-    private User currentUser;
 
-    private UserService userService;
-    private BugService bugService;
-
-
-    public BugForm(BugPresenter presenter, UserService userService, TaskService taskService, CommentPermissionService permissionService) {
+    public BugForm(BugPresenter presenter, UserService userService) {
         this.presenter = presenter;
 
         severity.setItems(Severity.values());
@@ -62,7 +54,7 @@ public class BugForm extends VerticalLayout {
         HorizontalLayout buttons = new HorizontalLayout(save, delete);
         save.addThemeVariants(ButtonVariant.LUMO_SUCCESS);
         delete.addThemeVariants(ButtonVariant.LUMO_ERROR);
-        buttons.setJustifyContentMode(JustifyContentMode.EVENLY);
+        buttons.setJustifyContentMode(FlexComponent.JustifyContentMode.EVENLY);
         save.setWidth("25%");
         delete.setWidth("25%");
 
@@ -77,13 +69,10 @@ public class BugForm extends VerticalLayout {
                 title,
                 description,
                 severity,
-                status,
                 reporter,
                 assignee,
                 buttons
         );
-
-        tasksComponent = new TasksComponent(taskService, userService, permissionService);
 
         setHeight(null);
         setWidth("100%");
@@ -92,8 +81,7 @@ public class BugForm extends VerticalLayout {
 
         bugFormLayout.setWidthFull();
 
-        add(bugFormLayout, tasksComponent);
-//        setFlexGrow(1, tasksComponent);
+        add(bugFormLayout);
     }
 
     private void configureValidation() {
@@ -106,7 +94,7 @@ public class BugForm extends VerticalLayout {
                 .bind(Bug::getSeverity, Bug::setSeverity);
 
         binder.forField(status)
-                .asRequired("Status required")
+                .withValidator(s -> !status.isVisible() || s != null, "Status required")
                 .bind(Bug::getStatus, Bug::setStatus);
 
         binder.forField(reporter)
@@ -140,25 +128,22 @@ public class BugForm extends VerticalLayout {
     public void setBug(Bug bug) {
         if (bug == null) {
             this.bug = new Bug();
+            this.bug.setStatus(BugStatus.OPEN);
             delete.setEnabled(false);
             delete.setVisible(false);
-            tasksComponent.setBug(null, currentUser);
+            status.setVisible(false);
         } else {
             this.bug = bug;
             delete.setEnabled(true);
             delete.setVisible(true);
-            tasksComponent.setBug(bug, currentUser);
+            status.setVisible(true);
         }
 
         binder.setBean(this.bug);
     }
 
     public void setCurrentUser(User user) {
-        this.currentUser = user;
-    }
-
-    public void setOnTasksProgressChange(Runnable callback) {
-        tasksComponent.setOnProgressChange(callback);
+        // Current user is now managed by BugListView for TasksComponent
     }
 
     private void save() {
