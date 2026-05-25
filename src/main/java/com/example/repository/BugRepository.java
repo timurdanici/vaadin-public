@@ -1,6 +1,7 @@
 package com.example.repository;
 
 import com.example.model.Bug;
+import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
@@ -22,7 +23,7 @@ public interface BugRepository extends JpaRepository<Bug, Long> {
         SET b.assignee = :newAssignee
         WHERE b.assignee.id = :userId
     """)
-    void reassignAssignee(Long userId, Long newAssignee);
+    void reassignAssignee(Long userId, User newAssignee);
 
     @Modifying
     @Query("""

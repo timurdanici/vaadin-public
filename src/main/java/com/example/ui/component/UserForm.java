@@ -72,7 +72,7 @@ public class UserForm extends VerticalLayout {
         }
     }
 
-    public void clearForm(){
+    public void clearForm() {
         setUser(new User());
     }
 
@@ -85,8 +85,8 @@ public class UserForm extends VerticalLayout {
         content.setSpacing(true);
 
         Paragraph message = new Paragraph(
-            "This user has " + bugCount + " assigned bug(s) and task(s). " +
-            "Please select another user to reassign them to:"
+                "This user has " + bugCount + " assigned bug(s) and task(s). " +
+                        "Please select another user to reassign them to:"
         );
 
         ComboBox<User> reassignCombo = new ComboBox<>("Assign to");
@@ -118,13 +118,13 @@ public class UserForm extends VerticalLayout {
 
     private java.util.List<User> getAvailableUsers(User excludeUser) {
         return userService.findAll().stream()
-            .filter(u -> !u.getId().equals(excludeUser.getId()))
-            .toList();
+                .filter(u -> !u.getId().equals(excludeUser.getId()))
+                .toList();
     }
 
     private void save() {
         try {
-            if(this.user == null){
+            if (this.user == null) {
                 this.user = new User();
             }
             binder.writeBean(user);

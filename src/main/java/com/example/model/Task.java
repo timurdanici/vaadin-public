@@ -27,18 +27,19 @@ public class Task {
     @Column(nullable = false)
     private Boolean completed = false;
 
-    @ManyToOne
+/*    @ManyToOne
     @JoinColumn(name = "assigned_to_id")
     private User assignedTo;
 
     @ManyToOne
     @JoinColumn(name = "created_by_id")
     private User createdBy;
+    */
 
-    public Task(String title, Bug bug, User createdBy) {
+    public Task(String title, Bug bug/*, User createdBy*/) {
         this.bug = bug;
         this.title = title;
-        this.createdBy = createdBy;
+        /*this.createdBy = createdBy;*/
     }
 }
 

@@ -20,11 +20,13 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import jakarta.annotation.security.PermitAll;
+import jakarta.annotation.security.RolesAllowed;
 
 import java.util.List;
 
+
 @Route(value = "users", layout = MainLayout.class)
-@PermitAll
+@RolesAllowed("ROLE_MANAGER")
 @PageTitle("Users Management")
 public class UsersView extends VerticalLayout {
 
@@ -41,6 +43,7 @@ public class UsersView extends VerticalLayout {
         this.presenter = presenter;
         addClassName("users-view");
         setSizeFull();
+        getStyle().set("overflow", "hidden");
         setPadding(true);
         setSpacing(false);
 
@@ -65,6 +68,7 @@ public class UsersView extends VerticalLayout {
         HorizontalLayout mainContent = new HorizontalLayout(grid, form);
         mainContent.setFlexGrow(1, grid);
         mainContent.setSizeFull();
+        mainContent.getStyle().set("overflow", "hidden");
 
         newUserButton.addClickListener(e -> {
             form.setUser(new User());
@@ -82,7 +86,8 @@ public class UsersView extends VerticalLayout {
 
     private void configureGrid() {
         grid.setWidthFull();
-        grid.setHeight("80%");
+        grid.setHeight("100%");
+        grid.getStyle().set("overflow", "auto");
         grid.addColumn(User::getId).setHeader("ID").setWidth("70px").setFlexGrow(0);
         grid.addColumn(User::getUsername).setHeader("Username").setSortable(true);
         grid.addColumn(u -> u.getRole() != null ? u.getRole().getName() : "N/A").setHeader("Role");

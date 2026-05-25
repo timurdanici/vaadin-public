@@ -89,6 +89,7 @@ public class BugListView extends VerticalLayout {
             if (selected != null) {
                 tasksComponent.setOnProgressChange(() -> grid.getDataProvider().refreshItem(selected));
                 showDetails();
+                updateSubComponentVisibility(selected);
             } else {
                 hideDetails();
             }
@@ -108,6 +109,7 @@ public class BugListView extends VerticalLayout {
                 hideDetails();
             } else {
                 showDetails();
+                updateSubComponentVisibility(new Bug());
             }
         });
 
@@ -167,6 +169,13 @@ public class BugListView extends VerticalLayout {
             split.setSplitterPosition(100);
             toggleDetailsButton.setIcon(new Icon(VaadinIcon.ARROW_LEFT));
         }
+    }
+
+    private void updateSubComponentVisibility(Bug bug){
+        boolean isExistingBig = bug != null && bug.getId() != null;
+
+        tasksComponent.setVisible(isExistingBig);
+        comments.setVisible(isExistingBig);
     }
 
     private ProgressBar createProgressBar(Bug bug) {

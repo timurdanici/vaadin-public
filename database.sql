@@ -61,21 +61,21 @@ CREATE TABLE tasks (
                         id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
                         bug_id BIGINT NOT NULL,
-                        assigned_to_id BIGINT,
-                        created_by_id BIGINT,
+                       /* assigned_to_id BIGINT,
+                        created_by_id BIGINT,*/
 
                         title VARCHAR(200) NOT NULL,
                         description VARCHAR(500),
                         completed BOOLEAN DEFAULT FALSE,
 
                         CONSTRAINT fk_tasks_bug
-                            FOREIGN KEY (bug_id) REFERENCES bugs(id),
+                            FOREIGN KEY (bug_id) REFERENCES bugs(id)
 
-                        CONSTRAINT fk_tasks_assigned
+                      /*  CONSTRAINT fk_tasks_assigned
                             FOREIGN KEY (assigned_to_id) REFERENCES users(id),
 
                         CONSTRAINT fk_tasks_creator
-                            FOREIGN KEY (created_by_id) REFERENCES users(id)
+                            FOREIGN KEY (created_by_id) REFERENCES users(id)*/
 );
 
 INSERT INTO roles (name) VALUES
@@ -362,131 +362,133 @@ VALUES
 (29,3,'Added scheduled reindex');
 
 
-INSERT INTO tasks (bug_id, assigned_to_id, created_by_id, title, description, completed)
+INSERT INTO tasks
+(bug_id, title, description, completed)
 VALUES
--- Bug 1: Login button not working on Chrome
-(1, 2, 4, 'Debug Chrome login issue', 'Check browser console for errors', false),
-(1, 2, 4, 'Test on different Chrome versions', 'Verify issue on latest Chrome', false),
-(1, 3, 4, 'Write unit tests for login', 'Add tests to prevent regression', false),
 
--- Bug 2: Password reset email not sent
-(2, 3, 5, 'Check SMTP configuration', 'Verify mail server settings', true),
-(2, 3, 5, 'Test email delivery', 'Send test email to verify service', true),
-(2, 6, 5, 'Deploy patch to production', 'Push SMTP fix to prod', false),
+-- Bug 1
+(1, 'Debug Chrome login issue', 'Check browser console for errors', false),
+(1, 'Test on different Chrome versions', 'Verify issue on latest Chrome', false),
+(1, 'Write unit tests for login', 'Add tests to prevent regression', false),
 
--- Bug 3: Dashboard loads too slowly
-(3, 6, 1, 'Profile dashboard load time', 'Use profiler to find bottlenecks', false),
-(3, 7, 1, 'Optimize database queries', 'Add indexes for slow queries', false),
-(3, 6, 1, 'Implement caching layer', 'Cache dashboard data', false),
-(3, 2, 1, 'Test performance improvements', 'Load test after optimization', false),
+-- Bug 2
+(2, 'Check SMTP configuration', 'Verify mail server settings', true),
+(2, 'Test email delivery', 'Send test email to verify service', true),
+(2, 'Deploy patch to production', 'Push SMTP fix to prod', false),
 
--- Bug 4: UI misalignment in settings page
-(4, 7, 4, 'Fix Safari CSS bug', 'Use CSS vendor prefixes', true),
-(4, 7, 4, 'Test in multiple browsers', 'Verify fix on Safari, Chrome, Firefox', true),
-(4, 4, 4, 'QA approval', 'Final QA testing', false),
+-- Bug 3
+(3, 'Profile dashboard load time', 'Use profiler to find bottlenecks', false),
+(3, 'Optimize database queries', 'Add indexes for slow queries', false),
+(3, 'Implement caching layer', 'Cache dashboard data', false),
+(3, 'Test performance improvements', 'Load test after optimization', false),
 
--- Bug 5: Search results not filtered correctly
-(5, 2, 5, 'Investigate filter issue', 'Debug filter logic', false),
-(5, 3, 5, 'Fix filter mapping', 'Correct status filter parameter', false),
-(5, 2, 5, 'Write filter tests', 'Add unit tests for filter', false),
+-- Bug 4
+(4, 'Fix Safari CSS bug', 'Use CSS vendor prefixes', true),
+(4, 'Test in multiple browsers', 'Verify fix on Safari, Chrome, Firefox', true),
+(4, 'QA approval', 'Final QA testing', false),
 
--- Bug 6: File upload crashes backend
-(6, 10, 8, 'Analyze memory overflow', 'Check heap dump', false),
-(6, 10, 8, 'Implement chunked upload', 'Split large files into chunks', false),
-(6, 8, 8, 'Test with large files', 'Verify fix works for 500MB+ files', false),
+-- Bug 5
+(5, 'Investigate filter issue', 'Debug filter logic', false),
+(5, 'Fix filter mapping', 'Correct status filter parameter', false),
+(5, 'Write filter tests', 'Add unit tests for filter', false),
 
--- Bug 7: Notification badge stuck at zero
-(7, 12, 11, 'Debug badge update', 'Check event listeners', true),
-(7, 11, 11, 'Verify notification count', 'Test badge increments', true),
+-- Bug 6
+(6, 'Analyze memory overflow', 'Check heap dump', false),
+(6, 'Implement chunked upload', 'Split large files into chunks', false),
+(6, 'Test with large files', 'Verify fix works for 500MB+ files', false),
 
--- Bug 8: Dark mode text invisible
-(8, 6, 4, 'Adjust color contrast', 'Use WCAG compliant colors', true),
-(8, 4, 4, 'Test readability', 'Verify text is readable', true),
+-- Bug 7
+(7, 'Debug badge update', 'Check event listeners', true),
+(7, 'Verify notification count', 'Test badge increments', true),
 
--- Bug 9: Pagination duplicates records
-(9, 7, 9, 'Debug SQL offset bug', 'Review pagination query', false),
-(9, 9, 9, 'Fix offset calculation', 'Correct pagination logic', false),
+-- Bug 8
+(8, 'Adjust color contrast', 'Use WCAG compliant colors', true),
+(8, 'Test readability', 'Verify text is readable', true),
 
--- Bug 10: Session timeout too aggressive
-(10, 2, 5, 'Increase session TTL', 'Change timeout to 30 minutes', false),
-(10, 5, 5, 'Test session persistence', 'Verify user stays logged in', false),
+-- Bug 9
+(9, 'Debug SQL offset bug', 'Review pagination query', false),
+(9, 'Fix offset calculation', 'Correct pagination logic', false),
 
--- Bug 11: OAuth login fails intermittently
-(11, 19, 10, 'Add retry mechanism', 'Implement exponential backoff', false),
-(11, 10, 10, 'Test OAuth flow', 'Verify Google login', false),
+-- Bug 10
+(10, 'Increase session TTL', 'Change timeout to 30 minutes', false),
+(10, 'Test session persistence', 'Verify user stays logged in', false),
 
--- Bug 12: Memory leak in backend service
-(12, 10, 1, 'Analyze heap dump', 'Identify memory leak', false),
-(12, 10, 1, 'Fix unclosed resources', 'Close streams', false),
-(12, 1, 1, 'Load test after fix', 'Monitor memory usage', false),
+-- Bug 11
+(11, 'Add retry mechanism', 'Implement exponential backoff', false),
+(11, 'Test OAuth flow', 'Verify Google login', false),
 
--- Bug 13: Incorrect timezone conversion
-(13, 14, 12, 'Implement local timezone', 'Convert UTC to local', false),
-(13, 12, 12, 'Test timezone logic', 'Verify correct time', false),
+-- Bug 12
+(12, 'Analyze heap dump', 'Identify memory leak', false),
+(12, 'Fix unclosed resources', 'Close streams', false),
+(12, 'Load test after fix', 'Monitor memory usage', false),
 
--- Bug 14: Broken footer link
-(14, 15, 6, 'Update privacy policy URL', 'Fix link', true),
-(14, 6, 6, 'Verify link works', 'Test privacy page loads', true),
+-- Bug 13
+(13, 'Implement local timezone', 'Convert UTC to local', false),
+(13, 'Test timezone logic', 'Verify correct time', false),
 
--- Bug 15: Graph chart not rendering
-(15, 16, 7, 'Upgrade chart library', 'Update version', false),
-(15, 7, 7, 'Test chart on Safari', 'Verify rendering', false),
+-- Bug 14
+(14, 'Update privacy policy URL', 'Fix link', true),
+(14, 'Verify link works', 'Test privacy page loads', true),
 
--- Bug 16: Export CSV fails for large datasets
-(16, 13, 3, 'Implement streaming export', 'Use CSV streaming', false),
-(16, 3, 3, 'Test with 100k records', 'Verify export completes', false),
+-- Bug 15
+(15, 'Upgrade chart library', 'Update version', false),
+(15, 'Test chart on Safari', 'Verify rendering', false),
 
--- Bug 17: User avatar upload slow
-(17, 17, 8, 'Implement image compression', 'Compress images', false),
-(17, 8, 8, 'Optimize upload endpoint', 'Add CDN', false),
+-- Bug 16
+(16, 'Implement streaming export', 'Use CSV streaming', false),
+(16, 'Test with 100k records', 'Verify export completes', false),
 
--- Bug 18: Settings not saved after refresh
-(18, 18, 9, 'Debug transaction issue', 'Check save logic', false),
-(18, 9, 9, 'Add transaction tests', 'Verify persistence', false),
+-- Bug 17
+(17, 'Implement image compression', 'Compress images', false),
+(17, 'Optimize upload endpoint', 'Add CDN', false),
 
--- Bug 19: Role permission bug
-(19, 23, 14, 'Add role validation', 'Implement checks', false),
-(19, 14, 14, 'Security review', 'Audit permissions', false),
+-- Bug 18
+(18, 'Debug transaction issue', 'Check save logic', false),
+(18, 'Add transaction tests', 'Verify persistence', false),
 
--- Bug 20: Search performance degraded
-(20, 20, 11, 'Add database index', 'Create status index', false),
-(20, 11, 11, 'Optimize query', 'Rewrite search', false),
+-- Bug 19
+(19, 'Add role validation', 'Implement checks', false),
+(19, 'Security review', 'Audit permissions', false),
 
--- Bug 21: Language switch resets session
-(21, 21, 12, 'Fix locale handler', 'Preserve session', false),
-(21, 12, 12, 'Test language switch', 'Verify persistence', false),
+-- Bug 20
+(20, 'Add database index', 'Create status index', false),
+(20, 'Optimize query', 'Rewrite search', false),
 
--- Bug 22: Duplicate email notifications
-(22, 22, 13, 'Remove redundant trigger', 'Delete listener', true),
-(22, 13, 13, 'Test email delivery', 'Verify one email', true),
+-- Bug 21
+(21, 'Fix locale handler', 'Preserve session', false),
+(21, 'Test language switch', 'Verify persistence', false),
 
--- Bug 23: API returns intermittent 500 error
-(23, 8, 2, 'Add error logging', 'Log errors', false),
-(23, 2, 2, 'Add retry logic', 'Implement retry', false),
+-- Bug 22
+(22, 'Remove redundant trigger', 'Delete listener', true),
+(22, 'Test email delivery', 'Verify one email', true),
 
--- Bug 24: UI freezes on bug list
-(24, 3, 5, 'Fix re-render loop', 'Optimize rendering', false),
-(24, 5, 5, 'Performance monitoring', 'Add metrics', false),
+-- Bug 23
+(23, 'Add error logging', 'Log errors', false),
+(23, 'Add retry logic', 'Implement retry', false),
 
--- Bug 25: Comment section not updating
-(25, 6, 4, 'Add WebSocket events', 'Real-time updates', false),
-(25, 4, 4, 'Test live updates', 'Verify comments appear', false),
+-- Bug 24
+(24, 'Fix re-render loop', 'Optimize rendering', false),
+(24, 'Performance monitoring', 'Add metrics', false),
 
--- Bug 26: Assignee dropdown empty
-(26, 2, 1, 'Debug user query', 'Check filtering', false),
-(26, 1, 1, 'Verify dropdown populates', 'Test selection', false),
+-- Bug 25
+(25, 'Add WebSocket events', 'Real-time updates', false),
+(25, 'Test live updates', 'Verify comments appear', false),
 
--- Bug 27: Bug status not persisting
-(27, 10, 9, 'Fix database transaction', 'Ensure commit', false),
-(27, 9, 9, 'Test status updates', 'Verify persistence', false),
+-- Bug 26
+(26, 'Debug user query', 'Check filtering', false),
+(26, 'Verify dropdown populates', 'Test selection', false),
 
--- Bug 28: Mobile layout broken on iOS
-(28, 7, 8, 'Fix flexbox overflow', 'Use media queries', false),
-(28, 4, 8, 'Test on iOS devices', 'Verify layout', false),
+-- Bug 27
+(27, 'Fix database transaction', 'Ensure commit', false),
+(27, 'Test status updates', 'Verify persistence', false),
 
--- Bug 29: Search index not updated
-(29, 6, 3, 'Create scheduled reindex', 'Add cron job', false),
-(29, 3, 3, 'Test reindex job', 'Verify searchability', false);
+-- Bug 28
+(28, 'Fix flexbox overflow', 'Use media queries', false),
+(28, 'Test on iOS devices', 'Verify layout', false),
+
+-- Bug 29
+(29, 'Create scheduled reindex', 'Add cron job', false),
+(29, 'Test reindex job', 'Verify searchability', false);
 
 
 INSERT INTO bug_comments (bug_id, user_id, text)
@@ -496,3 +498,4 @@ VALUES
 (1,4,'Reproduced on Chrome 122'),
 (1,10,'Reproduced on Chrome 122');
 
+SELECT * FROM bugs

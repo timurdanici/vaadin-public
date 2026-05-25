@@ -60,7 +60,7 @@ public class TasksComponent extends VerticalLayout {
                 .setFlexGrow(1);
 
         tasksGrid.addColumn(task ->
-            task.getAssignedTo() != null ? task.getAssignedTo().getUsername() : "Unassigned"
+            task.getBug().getAssignee() != null ? task.getBug().getAssignee().getUsername() : "Unassigned"
         )
                 .setHeader("Assigned To")
                 .setWidth("120px");
@@ -79,10 +79,10 @@ public class TasksComponent extends VerticalLayout {
         newTaskField.setPlaceholder("Enter task title...");
         newTaskField.setWidthFull();
 
-        ComboBox<User> assigneeCombo = new ComboBox<>("Assign to");
+/*        ComboBox<User> assigneeCombo = new ComboBox<>("Assign to");
         assigneeCombo.setWidthFull();
         assigneeCombo.setItems(userService.getAllQAUsers());
-        assigneeCombo.setItemLabelGenerator(User::getUsername);
+        assigneeCombo.setItemLabelGenerator(User::getUsername);*/
 
         Button addTaskButton = new Button("Add Task");
         addTaskButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS);
@@ -90,16 +90,16 @@ public class TasksComponent extends VerticalLayout {
             String title = newTaskField.getValue().trim();
             if (!title.isEmpty() && currentBug != null) {
                 Task task = taskService.createTask(title, currentBug, currentUser);
-                task.setAssignedTo(assigneeCombo.getValue());
+                //task.setAssignedTo(assigneeCombo.getValue());
                 taskService.updateTask(task);
 
                 refreshTasks();
                 newTaskField.clear();
-                assigneeCombo.clear();
+                //assigneeCombo.clear();
             }
         });
 
-        HorizontalLayout addTaskLayout = new HorizontalLayout(newTaskField, assigneeCombo, addTaskButton);
+        HorizontalLayout addTaskLayout = new HorizontalLayout(newTaskField, /*assigneeCombo, */addTaskButton);
         addTaskLayout.setWidthFull();
         addTaskLayout.setAlignItems(Alignment.END);
 
@@ -149,7 +149,7 @@ public class TasksComponent extends VerticalLayout {
         if (currentUser == null) return false;
         // Manager can always modify, or the assigned user
         return userService.isManager() ||
-               (task.getAssignedTo() != null && task.getAssignedTo().getId().equals(currentUser.getId()));
+               (task.getBug().getAssignee() != null && task.getBug().getAssignee().getId().equals(currentUser.getId()));
     }
 
     public void setBug(Bug bug, User user) {

@@ -22,14 +22,12 @@ public class UserService {
     private final UserRepository userRepository;
     private final BugCommentRepository bugCommentRepository;
     private final BugRepository bugRepository;
-    private final TaskRepository taskRepository;
     private final Random random = new Random();
 
-    public UserService(UserRepository userRepository,  BugCommentRepository bugCommentRepository, BugRepository bugRepository, TaskRepository taskRepository) {
+    public UserService(UserRepository userRepository, BugCommentRepository bugCommentRepository, BugRepository bugRepository) {
         this.userRepository = userRepository;
         this.bugCommentRepository = bugCommentRepository;
         this.bugRepository = bugRepository;
-        this.taskRepository = taskRepository;
     }
 
     public List<User> findAll() {
@@ -49,21 +47,18 @@ public class UserService {
         bugCommentRepository.deleteByAuthor(user);
         bugRepository.clearAssignee(user.getId());
         bugRepository.clearReporterWithName(user.getId());
-        taskRepository.clearAssignedTo(user.getId());
         userRepository.delete(user);
     }
 
     @Transactional
     public void deleteWithReassignment(User userToDelete, User newAssignee) {
-        // Reassign bugs
-        bugRepository.reassignAssignee(userToDelete.getId(), newAssignee.getId());
-        // Reassign tasks
-        taskRepository.reassignAssignedTo(userToDelete.getId(), newAssignee.getId());
-        // Delete comments
+
+        bugRepository.reassignAssignee(userToDelete.getId(), newAssignee);
+
         bugCommentRepository.deleteByAuthor(userToDelete);
-        // Save reporter name and clear reporter (preserves history)
+
         bugRepository.clearReporterWithName(userToDelete.getId());
-        // Delete user
+
         userRepository.delete(userToDelete);
     }
 
@@ -76,10 +71,10 @@ public class UserService {
                 .orElseThrow();
     }
 
-    public User getRandomQA(){
+    public User getRandomQA() {
         List<User> qas = getAllQAUsers();
 
-        if(qas.isEmpty()){
+        if (qas.isEmpty()) {
             throw new RuntimeException("No QA users found");
         }
 

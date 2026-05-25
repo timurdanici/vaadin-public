@@ -21,7 +21,7 @@ public class TaskService {
     }
 
     public Task createTask(String title, Bug bug, User createdBy) {
-        Task task = new Task(title, bug, createdBy);
+        Task task = new Task(title, bug/*, createdBy*/);
         return taskRepository.save(task);
     }
 

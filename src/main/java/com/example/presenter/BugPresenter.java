@@ -39,7 +39,6 @@ public class BugPresenter {
                 userService.getAllQAUsers()
         );
 
-        form.setCurrentUser(userService.getCurrentUser());
         view.setCurrentUser(userService.getCurrentUser());
     }
 

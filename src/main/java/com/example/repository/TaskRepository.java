@@ -1,6 +1,7 @@
 package com.example.repository;
 
 import com.example.model.Task;
+import com.example.model.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -12,15 +13,15 @@ import java.util.List;
 public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findByBugId(Long bugId);
 
-    List<Task> findByAssignedToId(Long userId);
+    //List<Task> findByAssignedToId(Long userId);
 
-    @Modifying
+   /* @Modifying
     @Query("""
         UPDATE Task t
         SET t.assignedTo = :newAssignee
         WHERE t.assignedTo.id = :userId
     """)
-    void reassignAssignedTo(Long userId, Long newAssignee);
+    void reassignAssignedTo(Long userId, User newAssignee);
 
     @Modifying
     @Query("""
@@ -28,6 +29,6 @@ public interface TaskRepository extends JpaRepository<Task, Long> {
         SET t.assignedTo = null
         WHERE t.assignedTo.id = :userId
     """)
-    void clearAssignedTo(Long userId);
+    void clearAssignedTo(Long userId);*/
 }
 
