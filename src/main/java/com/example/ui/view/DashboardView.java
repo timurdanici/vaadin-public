@@ -1,172 +1,311 @@
 package com.example.ui.view;
 
-
+import com.example.model.Bug;
 import com.example.model.enums.BugStatus;
+import com.example.model.enums.Severity;
 import com.example.presenter.DashboardPresenter;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.charts.Chart;
 import com.vaadin.flow.component.charts.model.*;
+import com.vaadin.flow.component.dashboard.Dashboard;
+import com.vaadin.flow.component.dashboard.DashboardWidget;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.H2;
 import com.vaadin.flow.component.html.Span;
-import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
+import com.vaadin.flow.component.icon.Icon;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.LumoUtility;
 import jakarta.annotation.security.PermitAll;
 
+
 import java.util.Map;
 
 @Route(value = "dashboard", layout = MainLayout.class)
-@PermitAll
 @PageTitle("Dashboard")
+@PermitAll
 public class DashboardView extends VerticalLayout {
 
     private final DashboardPresenter presenter;
 
     public DashboardView(DashboardPresenter presenter) {
+
         this.presenter = presenter;
 
-        addClassName("dashboard-view");
-        setSpacing(true);
-        setPadding(true);
-        setDefaultHorizontalComponentAlignment(Alignment.CENTER);
+        setSizeFull();
+        setPadding(false);
+        setSpacing(false);
 
-        add(new H2("Bug Tracker Dashboard"));
-
-        createStatisticCards();
-
-        HorizontalLayout chartsLayout = new HorizontalLayout(
-                createStatusChart(),
-                createSummaryChart()
-        );
-        chartsLayout.setWidthFull();
-        chartsLayout.expand(chartsLayout.getComponentAt(0),
-                chartsLayout.getComponentAt(1));
-
-        add(chartsLayout);
-
-        createStatusGrid();
-    }
-
-    private void createStatisticCards() {
-        HorizontalLayout cards = new HorizontalLayout();
-        cards.setSpacing(true);
-        cards.setDefaultVerticalComponentAlignment(Alignment.CENTER);
-        cards.setWidthFull();
-
-        cards.add(
-                createCard("Total Bugs", String.valueOf(presenter.getTotalBugs())),
-                createCard("Open Bugs", String.valueOf(presenter.getOpenBugs())),
-                createCard("Assigned to Me", String.valueOf(presenter.getAssignedToMeBugs())),
-                createCard("High Severity", String.valueOf(presenter.getHighSeverityBugs()))
+        H2 title = new H2("Bug Tracker Analytics");
+        title.addClassNames(
+                LumoUtility.Margin.Top.MEDIUM,
+                LumoUtility.Margin.Start.MEDIUM
         );
 
-        add(cards);
+        Dashboard dashboard = new Dashboard();
+        dashboard.setMinimumColumnWidth("260px");
+        dashboard.setMaximumColumnCount(3);
+        dashboard.setWidthFull();
+
+        // KPI widgets
+        dashboard.add(createKpiWidget(
+                "Total Bugs",
+                String.valueOf(presenter.getTotalBugs()),
+                VaadinIcon.BUG
+        ));
+
+        dashboard.add(createKpiWidget(
+                "Open Bugs",
+                String.valueOf(presenter.getOpenBugs()),
+                VaadinIcon.WARNING
+        ));
+
+        dashboard.add(createKpiWidget(
+                "Critical Bugs",
+                String.valueOf(presenter.getCriticalBugs()),
+                VaadinIcon.FIRE
+        ));
+
+        // Bugs by status
+        DashboardWidget statusWidget =
+                new DashboardWidget("Bugs by Status");
+
+        statusWidget.setContent(createStatusChart());
+
+        dashboard.add(statusWidget);
+
+        // Severity distribution
+        DashboardWidget severityWidget =
+                new DashboardWidget("Severity Distribution");
+
+        severityWidget.setContent(createSeverityChart());
+
+        dashboard.add(severityWidget);
+
+        // Team workload
+        DashboardWidget workloadWidget =
+                new DashboardWidget("Developer Workload");
+
+        workloadWidget.setContent(createWorkloadChart());
+
+        dashboard.add(workloadWidget);
+
+        // Recent bugs
+        DashboardWidget recentWidget =
+                new DashboardWidget("Recent Bugs");
+
+        recentWidget.setContent(createRecentBugsGrid());
+        recentWidget.setColspan(2);
+
+        dashboard.add(recentWidget);
+
+        // Activity chart
+        DashboardWidget activityWidget =
+                new DashboardWidget("Bug Activity");
+
+        activityWidget.setContent(createActivityChart());
+        activityWidget.setColspan(3);
+
+        dashboard.add(activityWidget);
+
+        add(title, dashboard);
     }
 
-    private VerticalLayout createCard(String label, String value) {
-        VerticalLayout card = new VerticalLayout();
-        card.addClassName("dashboard-card");
-        card.setSpacing(false);
-        card.setPadding(true);
-        card.setAlignItems(Alignment.CENTER);
-        card.setMinWidth("200px");
-        card.getStyle()
-                .set("border", "1px solid var(--lumo-contrast-10pct)")
-                .set("border-radius", "4px")
-                .set("background-color", "var(--lumo-primary-color-10pct)");
+    private DashboardWidget createKpiWidget(
+            String title,
+            String value,
+            VaadinIcon icon
+    ) {
+
+        DashboardWidget widget = new DashboardWidget(title);
+
+        VerticalLayout layout = new VerticalLayout();
+        layout.setPadding(false);
+        layout.setSpacing(false);
+
+        Icon i = icon.create();
+        i.setSize("32px");
 
         Span valueSpan = new Span(value);
-        valueSpan.addClassName(LumoUtility.FontSize.XLARGE);
-        valueSpan.getStyle().set("font-weight", "bold");
+        valueSpan.addClassNames(
+                LumoUtility.FontSize.XXXLARGE,
+                LumoUtility.FontWeight.BOLD
+        );
 
-        Span labelSpan = new Span(label);
-        labelSpan.getStyle().set("color", "var(--lumo-secondary-text-color)");
+        layout.add(i, valueSpan);
 
-        card.add(valueSpan, labelSpan);
+        widget.setContent(layout);
 
-        return card;
+        return widget;
     }
 
-    private void createStatusGrid() {
-        Map<BugStatus, Long> bugsByStatus = presenter.getBugsByStatus();
+    private Component createRecentBugsGrid() {
 
-        add(new H2("Bugs by Status"));
+        Grid<Bug> grid = new Grid<>(Bug.class, false);
 
-        Grid<StatusItem> grid = new Grid<>();
-        grid.addColumn(StatusItem::getStatus).setHeader("Status");
-        grid.addColumn(StatusItem::getCount).setHeader("Count");
+        grid.addColumn(Bug::getTitle)
+                .setHeader("Title")
+                .setAutoWidth(true);
 
-        var items = bugsByStatus.entrySet().stream()
-                .map(e -> new StatusItem(e.getKey().toString(), e.getValue()))
-                .toList();
+        grid.addColumn(b -> b.getSeverity().name())
+                .setHeader("Severity");
 
-        grid.setItems(items);
-        add(grid);
+        grid.addColumn(b -> b.getStatus().name())
+                .setHeader("Status");
+
+        grid.addColumn(b -> b.getReporterName())
+                .setHeader("Reporter");
+
+        grid.setItems(presenter.getRecentBugs());
+
+        grid.setAllRowsVisible(true);
+
+        return grid;
     }
-
 
     private Chart createStatusChart() {
-        Map<BugStatus, Long> bugsByStatus = presenter.getBugsByStatus();
 
         Chart chart = new Chart(ChartType.PIE);
-        Configuration conf = chart.getConfiguration();
 
-        conf.setTitle("Bugs by Status");
+        Configuration conf = chart.getConfiguration();
 
         DataSeries series = new DataSeries();
 
-        bugsByStatus.forEach((status, count) -> {
-            series.add(new DataSeriesItem(status.name(), count));
-        });
+        Map<BugStatus, Long> data =
+                presenter.getBugsByStatus();
+
+        data.forEach((status, count) ->
+                series.add(
+                        new DataSeriesItem(
+                                status.name(),
+                                count
+                        )
+                )
+        );
 
         conf.setSeries(series);
 
         return chart;
     }
 
-    private Chart createSummaryChart() {
+    private Chart createSeverityChart() {
+
         Chart chart = new Chart(ChartType.COLUMN);
+
         Configuration conf = chart.getConfiguration();
 
-        conf.setTitle("Bug Overview");
-
         XAxis xAxis = new XAxis();
+
         xAxis.setCategories(
-                "Total",
-                "Open",
-                "Assigned to Me",
-                "High Severity"
+                "LOW",
+                "MEDIUM",
+                "HIGH",
+                "CRITICAL"
         );
+
         conf.addxAxis(xAxis);
 
-        DataSeries series = new DataSeries();
-        series.add(new DataSeriesItem("Total", presenter.getTotalBugs()));
-        series.add(new DataSeriesItem("Open", presenter.getOpenBugs()));
-        series.add(new DataSeriesItem("Assigned", presenter.getAssignedToMeBugs()));
-        series.add(new DataSeriesItem("High Severity", presenter.getHighSeverityBugs()));
+        ListSeries series = new ListSeries("Bugs");
+
+        Map<Severity, Long> data =
+                presenter.getBugsBySeverity();
+
+        series.addData(
+                data.getOrDefault(Severity.LOW, 0L)
+        );
+
+        series.addData(
+                data.getOrDefault(Severity.MEDIUM, 0L)
+        );
+
+        series.addData(
+                data.getOrDefault(Severity.HIGH, 0L)
+        );
+
+        series.addData(
+                data.getOrDefault(Severity.CRITICAL, 0L)
+        );
 
         conf.addSeries(series);
 
         return chart;
     }
 
-    private static class StatusItem {
-        private String status;
-        private Long count;
+    private Chart createWorkloadChart() {
 
-        public StatusItem(String status, Long count) {
-            this.status = status;
-            this.count = count;
-        }
+        Chart chart = new Chart(ChartType.BAR);
 
-        public String getStatus() {
-            return status;
-        }
+        Configuration conf = chart.getConfiguration();
 
-        public Long getCount() {
-            return count;
-        }
+        XAxis xAxis = new XAxis();
+
+        Map<String, Long> workload =
+                presenter.getDeveloperWorkload();
+
+        xAxis.setCategories(
+                workload.keySet().toArray(new String[0])
+        );
+
+        conf.addxAxis(xAxis);
+
+        ListSeries series = new ListSeries(
+                "Assigned Bugs",
+                workload.values().toArray(new Number[0])
+        );
+
+        conf.addSeries(series);
+
+        return chart;
+    }
+
+    private Chart createActivityChart() {
+
+        Chart chart = new Chart(ChartType.AREA);
+
+        Configuration conf = chart.getConfiguration();
+
+        XAxis xAxis = new XAxis();
+
+        xAxis.setCategories(
+                "Mon",
+                "Tue",
+                "Wed",
+                "Thu",
+                "Fri",
+                "Sat",
+                "Sun"
+        );
+
+        conf.addxAxis(xAxis);
+
+        conf.addSeries(
+                new ListSeries(
+                        "Created",
+                        12,
+                        18,
+                        9,
+                        24,
+                        15,
+                        7,
+                        5
+                )
+        );
+
+        conf.addSeries(
+                new ListSeries(
+                        "Resolved",
+                        5,
+                        7,
+                        10,
+                        13,
+                        16,
+                        6,
+                        4
+                )
+        );
+
+        return chart;
     }
 }

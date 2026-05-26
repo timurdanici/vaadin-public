@@ -6,6 +6,7 @@ import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import com.example.presenter.BugPresenter;
 import com.example.service.UserService;
+import com.example.service.TaskService; // Добавлено
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -23,6 +24,7 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
+import com.vaadin.flow.data.binder.ValidationResult; // Добавлено
 import org.springframework.security.core.context.SecurityContextHolder;
 
 import java.util.List;
@@ -43,13 +45,15 @@ public class BugForm extends VerticalLayout {
     private Binder<Bug> binder = new Binder<>(Bug.class);
 
     private Bug bug;
+    private BugStatus originalStatus; // Добавлено для Workflow
     private final BugPresenter presenter;
-
     private final UserService userService;
+    private final TaskService taskService; // Добавлено
 
-    public BugForm(BugPresenter presenter, UserService userService) {
+    public BugForm(BugPresenter presenter, UserService userService, TaskService taskService) { // Добавлен taskService
         this.presenter = presenter;
         this.userService = userService;
+        this.taskService = taskService;
 
         severity.setItems(Severity.values());
         status.setItems(BugStatus.values());
@@ -104,8 +108,35 @@ public class BugForm extends VerticalLayout {
                 .asRequired("Severity required")
                 .bind(Bug::getSeverity, Bug::setSeverity);
 
+        // ОБНОВЛЕННАЯ ВАЛИДАЦИЯ СТАТУСА
         binder.forField(status)
-                .withValidator(s -> !status.isVisible() || s != null, "Status required")
+                .withValidator((newStatus, context) -> {
+                    if (newStatus == null) return !status.isVisible() ? ValidationResult.ok() : ValidationResult.error("Status required");
+
+                    boolean isManager = userService.isManager();
+
+                    // 1. Проверка невыполненных тасков для DONE
+                    if (newStatus == BugStatus.DONE && bug != null && bug.getId() != null) {
+                        if (taskService.hasIncompleteTasks(bug.getId())) {
+                            return ValidationResult.error("Cannot set to DONE: all tasks must be completed");
+                        }
+                    }
+
+                    // 2. Workflow переходы (только для НЕ менеджеров)
+                    if (!isManager && originalStatus != null && newStatus != originalStatus) {
+                        if (originalStatus == BugStatus.DONE && newStatus == BugStatus.OPEN) {
+                            return ValidationResult.error("Only manager can re-open DONE bug");
+                        }
+                        if (originalStatus == BugStatus.TESTING && newStatus == BugStatus.OPEN) {
+                            return ValidationResult.error("Only manager can return to OPEN from TESTING");
+                        }
+                        if (originalStatus == BugStatus.OPEN && newStatus == BugStatus.DONE) {
+                            return ValidationResult.error("Only manager can skip directly to DONE");
+                        }
+                    }
+
+                    return ValidationResult.ok();
+                })
                 .bind(Bug::getStatus, Bug::setStatus);
 
         binder.forField(reporter)
@@ -137,41 +168,73 @@ public class BugForm extends VerticalLayout {
     }
 
     public void setBug(Bug bug) {
-        if (bug == null) {
+        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+        boolean isManager = userService.isManager();
+
+        boolean isNewBug = (bug == null || bug.getId() == null);
+
+        if (isNewBug) {
             this.bug = new Bug();
             this.bug.setStatus(BugStatus.OPEN);
-            delete.setEnabled(false);
-            delete.setVisible(false);
+            this.originalStatus = BugStatus.OPEN; // Добавлено
+
             status.setVisible(false);
+            delete.setVisible(false);
+            save.setVisible(true);
+
+            setupFieldsReadOnly(false);
+
+
         } else {
             this.bug = bug;
-            if(userService.isManager() || bug.getAssignee().getUsername().equals(SecurityContextHolder.getContext().getAuthentication().getName()) ){
-                delete.setEnabled(true);
-                delete.setVisible(true);
-            }else{
-                delete.setVisible(false);
-                status.setVisible(false);
-            }
+            this.originalStatus = bug.getStatus(); // Добавлено
+
+            boolean isAssignee = bug.getAssignee() != null &&
+                    bug.getAssignee().getUsername().equals(currentUsername);
+
+            boolean canEdit = isManager || isAssignee;
+            boolean canDelete = isManager;
+
             status.setVisible(true);
+            delete.setVisible(canDelete);
+            delete.setEnabled(canDelete);
+
+            save.setVisible(canEdit);
+
+            setupFieldsReadOnly(!canEdit);
+
+            reporter.setReadOnly(!isManager);
+            assignee.setReadOnly(!isManager);
         }
 
         binder.readBean(this.bug);
     }
 
+    private void setupFieldsReadOnly(boolean readOnly) {
+        title.setReadOnly(readOnly);
+        description.setReadOnly(readOnly);
+        severity.setReadOnly(readOnly);
+        status.setReadOnly(readOnly);
+        reporter.setReadOnly(readOnly);
+        assignee.setReadOnly(readOnly);
+    }
 
     private void save() {
         try {
             if(bug != null) {
                 binder.writeBean(bug);
                 presenter.saveBug(bug);
+                this.originalStatus = bug.getStatus(); // Обновляем после успеха
             }
+        } catch (ValidationException e) {
+            // Ошибки валидации (включая workflow) будут подсвечены в UI автоматически
         } catch (Exception e) {
             e.printStackTrace();
-            createSaveErrorNotification().open();
+            createSaveErrorNotification("Failed to save bug").open();
         }
     }
 
-    public Notification createSaveErrorNotification() {
+    public Notification createSaveErrorNotification(String text) {
         Notification notification = new Notification();
         notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
 
@@ -180,7 +243,7 @@ public class BugForm extends VerticalLayout {
             notification.close();
         });
         HorizontalLayout layout = new HorizontalLayout(icon,
-                new Text("Failed to create a bug"));
+                new Text(text));
         layout.addToEnd(closeBtn);
         layout.setAlignItems(FlexComponent.Alignment.CENTER);
         layout.setMinWidth("350px");

@@ -53,12 +53,6 @@ public class UserPresenter {
     }
 
 
-    public void createNewUser() {
-        view.clearSelection();
-        form.setUser(new User());
-        form.setVisible(true);
-    }
-
 
     public void saveUser(User user) {
         userService.save(user);

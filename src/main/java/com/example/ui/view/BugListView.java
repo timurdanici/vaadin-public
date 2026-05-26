@@ -61,7 +61,7 @@ public class BugListView extends VerticalLayout {
         this.taskService = taskService;
         presenter.setView(this);
 
-        form = new BugForm(presenter, userService);
+        form = new BugForm(presenter, userService, taskService);
         comments = new CommentsComponent(commentRepository, userService,  commentPermissionService, bugCommentService);
         tasksComponent = new TasksComponent(taskService, userService, commentPermissionService);
 

@@ -1,41 +1,53 @@
 package com.example.presenter;
 
+import com.example.model.Bug;
 import com.example.model.enums.BugStatus;
+import com.example.model.enums.Severity;
+import com.example.repository.BugRepository;
 import com.example.service.BugService;
+import com.example.service.DashboardService;
 import com.example.service.UserService;
 import org.springframework.stereotype.Component;
 
+import java.util.Arrays;
+import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @Component
 public class DashboardPresenter {
+    private final DashboardService dashboardService;
 
-    private final BugService bugService;
-    private final UserService userService;
-
-    public DashboardPresenter(BugService bugService, UserService userService) {
-        this.bugService = bugService;
-        this.userService = userService;
+    public DashboardPresenter(DashboardService dashboardService) {
+        this.dashboardService = dashboardService;
     }
 
     public long getTotalBugs() {
-        return bugService.getTotalBugs();
+        return dashboardService.getTotalBugs();
     }
 
     public long getOpenBugs() {
-        return bugService.getOpenBugs();
+        return dashboardService.getOpenBugs();
     }
 
-    public long getAssignedToMeBugs() {
-        return bugService.getAssignedToUser(userService.getCurrentUser()).size();
-    }
-
-    public long getHighSeverityBugs() {
-        return bugService.getHighSeverityBugs();
+    public long getCriticalBugs() {
+        return dashboardService.getCriticalBugs();
     }
 
     public Map<BugStatus, Long> getBugsByStatus() {
-        return bugService.getBugsByStatus();
+        return dashboardService.getBugsByStatus();
+    }
+
+    public Map<Severity, Long> getBugsBySeverity() {
+        return dashboardService.getBugsBySeverity();
+    }
+
+    public Map<String, Long> getDeveloperWorkload() {
+        return dashboardService.getDeveloperWorkload();
+    }
+
+    public List<Bug> getRecentBugs() {
+        return dashboardService.getRecentBugs();
     }
 }
 

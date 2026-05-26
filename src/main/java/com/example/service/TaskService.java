@@ -50,5 +50,11 @@ public class TaskService {
         return (completed * 100.0) / total;
     }
 
+    public boolean hasIncompleteTasks(Long bugId) {
+        if (bugId == null) return false;
+        // Возвращает true, если есть хотя бы одна задача, где completed == false
+        return getTasksForBug(bugId).stream().anyMatch(task -> !task.getCompleted());
+    }
+
 }
 

@@ -4,7 +4,6 @@ import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.presenter.UserPresenter;
 import com.example.repository.RoleRepository;
-import com.example.service.UserService;
 import com.example.ui.component.UserForm;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -19,7 +18,6 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import com.vaadin.flow.theme.lumo.LumoUtility;
-import jakarta.annotation.security.PermitAll;
 import jakarta.annotation.security.RolesAllowed;
 
 import java.util.List;

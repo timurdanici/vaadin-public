@@ -8,6 +8,8 @@ import com.example.ui.component.BugForm;
 import com.example.ui.view.BugListView;
 import org.springframework.stereotype.Component;
 
+import javax.management.Notification;
+
 @Component
 public class BugPresenter {
 
@@ -57,9 +59,11 @@ public class BugPresenter {
     }
 
     public void deleteBug(Bug bug) {
-        if (bug != null) {
+        if (bug != null && userService.isManager()) {
             bugService.delete(bug.getId());
             loadBugs();
+        } else {
+            form.createSaveErrorNotification("Failed to delete a bug").open();
         }
     }
 
