@@ -2,6 +2,7 @@ package com.example.service;
 
 
 import com.example.model.Bug;
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.repository.BugCommentRepository;
@@ -85,22 +86,32 @@ public class UserService {
         return userRepository.findByRole_Name(UserRole.QA);
     }
 
-    public List<User> getAllManagerUsers() {
-        return userRepository.findByRole_Name(UserRole.MANAGER);
+    public List<User> findUsersByTeam(Team team) {
+        return userRepository.findByTeam(team);
     }
 
-    public List<User> getAllDevUsers() {
-        return userRepository.findByRole_Name(UserRole.DEV);
+    public List<User> findQAUsersByTeam(Team team) {
+        return userRepository.findByTeamAndRole_Name(team, UserRole.QA);
     }
 
     public boolean isManager() {
-        return SecurityContextHolder.getContext()
-                .getAuthentication()
-                .getAuthorities()
-                .stream()
-                .anyMatch(a -> a.getAuthority().equals("ROLE_MANAGER"));
-        //return hasRole("ROLE_MANAGER");
+        return hasRole("ROLE_MANAGER");
     }
 
+    public boolean isTeamLead(){
+        return hasRole("ROLE_TEAM_LEAD");
+    }
+
+
+    private boolean hasRole(String roleName) {
+        return SecurityContextHolder.getContext().getAuthentication().getAuthorities()
+                .stream().anyMatch(a -> a.getAuthority().equals(roleName));
+    }
+
+    public List<User> getMyTeamMembers() {
+        User currentUser = getCurrentUser();
+        if (isManager()) return userRepository.findAll();
+        return userRepository.findByTeam(currentUser.getTeam());
+    }
 
 }

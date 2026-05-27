@@ -1,9 +1,11 @@
 package com.example.ui.component;
 
 import com.example.model.Role;
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.presenter.UserPresenter;
 import com.example.repository.RoleRepository;
+import com.example.repository.TeamRepository;
 import com.example.service.UserService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -22,6 +24,7 @@ public class UserForm extends VerticalLayout {
 
     private TextField username = new TextField("Username");
     private ComboBox<Role> role = new ComboBox<>("Role");
+    private ComboBox<Team> team = new ComboBox<>("Team");
     private Button save = new Button("Save");
     private Button delete = new Button("Delete");
     private Button cancel = new Button("Cancel");
@@ -30,6 +33,7 @@ public class UserForm extends VerticalLayout {
     private User user;
     private final UserPresenter presenter;
     private final UserService userService;
+    //private final Team teamRepository;
 
     public UserForm(UserPresenter presenter, RoleRepository roleRepository, UserService userService) {
         this.presenter = presenter;
@@ -39,6 +43,7 @@ public class UserForm extends VerticalLayout {
 
         role.setItems(roleRepository.findAll());
         role.setItemLabelGenerator(r -> r.getName().toString());
+
 
         binder.bindInstanceFields(this);
 
@@ -51,7 +56,7 @@ public class UserForm extends VerticalLayout {
         delete.addClickListener(e -> presenter.deleteUser(user));
         cancel.addClickListener(e -> {
             setVisible(false);
-            presenter.loadUsers(null, null);
+            presenter.loadUsers(null, null, null);
         });
 
         FormLayout formLayout = new FormLayout(username, role);

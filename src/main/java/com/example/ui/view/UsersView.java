@@ -1,5 +1,6 @@
 package com.example.ui.view;
 
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.presenter.UserPresenter;
@@ -31,6 +32,7 @@ public class UsersView extends VerticalLayout {
     private final Grid<User> grid = new Grid<>(User.class, false);
     private final TextField searchField = new TextField("Search");
     private final ComboBox<UserRole> filterRole = new ComboBox<>("Filter by Role");
+    private ComboBox<Team> filterTeam = new ComboBox<>("Filter by Team");
     private final Button newUserButton = new Button("New User");
     private final HorizontalLayout statsLayout = new HorizontalLayout();
 
@@ -79,7 +81,7 @@ public class UsersView extends VerticalLayout {
                 mainContent
         );
         expand(mainContent);
-        presenter.loadUsers(null, null);
+        presenter.loadUsers(null, null, null);
     }
 
     private void configureGrid() {
@@ -89,7 +91,9 @@ public class UsersView extends VerticalLayout {
         grid.addColumn(User::getId).setHeader("ID").setWidth("70px").setFlexGrow(0);
         grid.addColumn(User::getUsername).setHeader("Username").setSortable(true);
         grid.addColumn(u -> u.getRole() != null ? u.getRole().getName() : "N/A").setHeader("Role");
-
+        grid.addColumn(u ->
+                u.getTeam() != null ? u.getTeam().getName() : "No Team"
+        ).setHeader("Team");
         grid.asSingleSelect().addValueChangeListener(e -> {
             if (e.getValue() != null) {
                 form.setUser(e.getValue());
@@ -102,11 +106,16 @@ public class UsersView extends VerticalLayout {
 
     private void configureFilters() {
         searchField.setPlaceholder("Filter by name...");
-        searchField.addValueChangeListener(e -> presenter.loadUsers(e.getValue(), filterRole.getValue()));
+        searchField.addValueChangeListener(e -> presenter.loadUsers(e.getValue(), filterRole.getValue(), null));
         searchField.setClearButtonVisible(true);
         filterRole.setItems(UserRole.values());
-        filterRole.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), e.getValue()));
+        filterRole.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), e.getValue(), null));
         filterRole.setClearButtonVisible(true);
+    }
+
+    public void showTeams(List<Team> teams) {
+        filterTeam.setItems(teams);
+        filterTeam.setItemLabelGenerator(Team::getName);
     }
 
     public void showUsers(List<User> users) {

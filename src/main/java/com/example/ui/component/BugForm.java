@@ -1,12 +1,13 @@
 package com.example.ui.component;
-
 import com.example.model.Bug;
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import com.example.presenter.BugPresenter;
+import com.example.service.TeamService;
 import com.example.service.UserService;
-import com.example.service.TaskService; // Добавлено
+import com.example.service.TaskService;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -24,18 +25,16 @@ import com.vaadin.flow.component.textfield.TextArea;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
-import com.vaadin.flow.data.binder.ValidationResult; // Добавлено
+import com.vaadin.flow.data.binder.ValidationResult;
 import org.springframework.security.core.context.SecurityContextHolder;
-
 import java.util.List;
-
 public class BugForm extends VerticalLayout {
-
     private TextField title = new TextField("Title");
     private TextArea description = new TextArea("Description");
 
     private ComboBox<Severity> severity = new ComboBox<>("Severity");
     private ComboBox<BugStatus> status = new ComboBox<>("Status");
+    private ComboBox<Team> team = new ComboBox<>("Team");
     private ComboBox<User> reporter = new ComboBox<>("Reporter");
     private ComboBox<User> assignee = new ComboBox<>("Assignee");
 
@@ -45,24 +44,59 @@ public class BugForm extends VerticalLayout {
     private Binder<Bug> binder = new Binder<>(Bug.class);
 
     private Bug bug;
-    private BugStatus originalStatus; // Добавлено для Workflow
+    private BugStatus originalStatus;
     private final BugPresenter presenter;
     private final UserService userService;
-    private final TaskService taskService; // Добавлено
+    private final TaskService taskService;
+    private final TeamService teamService;
 
-    public BugForm(BugPresenter presenter, UserService userService, TaskService taskService) { // Добавлен taskService
+    public BugForm(BugPresenter presenter, UserService userService, TaskService taskService,  TeamService teamService) {
         this.presenter = presenter;
         this.userService = userService;
         this.taskService = taskService;
+        this.teamService = teamService;
 
         severity.setItems(Severity.values());
         status.setItems(BugStatus.values());
 
-        reporter.setItems(userService.findAll());
-        assignee.setItems(userService.getAllQAUsers());
+        team.setItems(teamService.findAll());
+        team.setItemLabelGenerator(Team::getName);
+
+        reporter.setEnabled(false);
+        assignee.setEnabled(false);
+
         reporter.setItemLabelGenerator(User::getUsername);
         assignee.setItemLabelGenerator(User::getUsername);
 
+        team.addValueChangeListener(event -> {
+
+            Team selectedTeam = event.getValue();
+
+            reporter.clear();
+            assignee.clear();
+
+            if (selectedTeam == null) {
+
+                reporter.setEnabled(false);
+                assignee.setEnabled(false);
+
+                reporter.setItems(List.of());
+                assignee.setItems(List.of());
+
+                return;
+            }
+
+            reporter.setEnabled(true);
+            assignee.setEnabled(true);
+
+            reporter.setItems(
+                    userService.findUsersByTeam(selectedTeam)
+            );
+
+            assignee.setItems(
+                    userService.findQAUsersByTeam(selectedTeam)
+            );
+        });
         configureValidation();
 
         HorizontalLayout buttons = new HorizontalLayout(save, delete);
@@ -84,6 +118,7 @@ public class BugForm extends VerticalLayout {
                 description,
                 severity,
                 status,
+                team,
                 reporter,
                 assignee,
                 buttons
@@ -108,21 +143,17 @@ public class BugForm extends VerticalLayout {
                 .asRequired("Severity required")
                 .bind(Bug::getSeverity, Bug::setSeverity);
 
-        // ОБНОВЛЕННАЯ ВАЛИДАЦИЯ СТАТУСА
         binder.forField(status)
                 .withValidator((newStatus, context) -> {
                     if (newStatus == null) return !status.isVisible() ? ValidationResult.ok() : ValidationResult.error("Status required");
 
                     boolean isManager = userService.isManager();
-
-                    // 1. Проверка невыполненных тасков для DONE
                     if (newStatus == BugStatus.DONE && bug != null && bug.getId() != null) {
                         if (taskService.hasIncompleteTasks(bug.getId())) {
                             return ValidationResult.error("Cannot set to DONE: all tasks must be completed");
                         }
                     }
 
-                    // 2. Workflow переходы (только для НЕ менеджеров)
                     if (!isManager && originalStatus != null && newStatus != originalStatus) {
                         if (originalStatus == BugStatus.DONE && newStatus == BugStatus.OPEN) {
                             return ValidationResult.error("Only manager can re-open DONE bug");
@@ -138,6 +169,13 @@ public class BugForm extends VerticalLayout {
                     return ValidationResult.ok();
                 })
                 .bind(Bug::getStatus, Bug::setStatus);
+
+        binder.forField(team)
+
+                .withValidator(value ->
+                                !team.isVisible() || value != null,
+                        "Team required")
+                .bind(Bug::getTeam, Bug::setTeam);
 
         binder.forField(reporter)
                 .withValidator(user -> !reporter.isVisible() || user != null, "Reporter required")
@@ -168,43 +206,167 @@ public class BugForm extends VerticalLayout {
     }
 
     public void setBug(Bug bug) {
-        String currentUsername = SecurityContextHolder.getContext().getAuthentication().getName();
+
+        User currentUser = userService.getCurrentUser();
+
         boolean isManager = userService.isManager();
+        boolean isTeamLead = userService.isTeamLead();
 
         boolean isNewBug = (bug == null || bug.getId() == null);
 
         if (isNewBug) {
+
             this.bug = new Bug();
+
             this.bug.setStatus(BugStatus.OPEN);
-            this.originalStatus = BugStatus.OPEN; // Добавлено
+
+            this.originalStatus = BugStatus.OPEN;
 
             status.setVisible(false);
+
             delete.setVisible(false);
+
             save.setVisible(true);
+
+            if (!isManager) {
+                this.bug.setTeam(currentUser.getTeam());
+                team.setValue(currentUser.getTeam());
+            }
+
+            boolean canManageUsers =
+                    isManager || isTeamLead;
+
+            reporter.setVisible(canManageUsers);
+
+            assignee.setVisible(canManageUsers);
+
+            team.setVisible(true);
+
+            if (isTeamLead && !isManager) {
+                team.setValue(currentUser.getTeam());
+            }
+
+            if (isManager) {
+
+                team.setReadOnly(false);
+
+                reporter.setItems(userService.findAll());
+
+                assignee.setItems(
+                        userService.getAllQAUsers()
+                );
+
+            } else if (isTeamLead) {
+
+                team.setReadOnly(true);
+
+                team.setValue(currentUser.getTeam());
+
+                reporter.setEnabled(true);
+                assignee.setEnabled(true);
+
+                reporter.setItems(
+                        userService.findUsersByTeam(
+                                currentUser.getTeam()
+                        )
+                );
+
+                assignee.setItems(
+                        userService.findQAUsersByTeam(
+                                currentUser.getTeam()
+                        )
+                );
+
+            } else {
+
+                team.setReadOnly(true);
+
+                reporter.setVisible(false);
+
+                assignee.setVisible(false);
+            }
 
             setupFieldsReadOnly(false);
 
-
         } else {
+
             this.bug = bug;
-            this.originalStatus = bug.getStatus(); // Добавлено
 
-            boolean isAssignee = bug.getAssignee() != null &&
-                    bug.getAssignee().getUsername().equals(currentUsername);
+            this.originalStatus = bug.getStatus();
 
-            boolean canEdit = isManager || isAssignee;
-            boolean canDelete = isManager;
+            boolean sameTeam =
+                    bug.getTeam() != null
+                            && currentUser.getTeam() != null
+                            && bug.getTeam().getId().equals(
+                            currentUser.getTeam().getId()
+                    );
+
+            boolean isAssignee =
+                    bug.getAssignee() != null
+                            && bug.getAssignee()
+                            .getUsername()
+                            .equals(currentUser.getUsername());
+
+            boolean canEdit =
+                    isManager
+                            || (isTeamLead && sameTeam)
+                            || isAssignee;
+
+            boolean canDelete =
+                    isManager
+                            || (isTeamLead && sameTeam);
 
             status.setVisible(true);
+
             delete.setVisible(canDelete);
+
             delete.setEnabled(canDelete);
 
             save.setVisible(canEdit);
 
             setupFieldsReadOnly(!canEdit);
 
-            reporter.setReadOnly(!isManager);
-            assignee.setReadOnly(!isManager);
+            team.setVisible(true);
+
+            if (isManager) {
+
+                team.setReadOnly(false);
+
+                reporter.setReadOnly(false);
+
+                assignee.setReadOnly(false);
+
+            } else if (isTeamLead && sameTeam) {
+
+                team.setReadOnly(true);
+
+                reporter.setReadOnly(false);
+
+                assignee.setReadOnly(false);
+
+                reporter.setItems(
+                        userService.findUsersByTeam(
+                                currentUser.getTeam()
+                        )
+                );
+
+                assignee.setItems(
+                        userService.findQAUsersByTeam(
+                                currentUser.getTeam()
+                        )
+                );
+
+            } else {
+
+                team.setReadOnly(true);
+
+                reporter.setReadOnly(true);
+
+                assignee.setReadOnly(true);
+
+                reporter.setVisible(false);
+                assignee.setVisible(false);
+            }
         }
 
         binder.readBean(this.bug);
@@ -224,10 +386,9 @@ public class BugForm extends VerticalLayout {
             if(bug != null) {
                 binder.writeBean(bug);
                 presenter.saveBug(bug);
-                this.originalStatus = bug.getStatus(); // Обновляем после успеха
+                this.originalStatus = bug.getStatus();
             }
         } catch (ValidationException e) {
-            // Ошибки валидации (включая workflow) будут подсвечены в UI автоматически
         } catch (Exception e) {
             e.printStackTrace();
             createSaveErrorNotification("Failed to save bug").open();

@@ -1,6 +1,7 @@
 package com.example.repository;
 
 import com.example.model.Bug;
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
@@ -49,4 +50,7 @@ public interface BugRepository extends JpaRepository<Bug, Long> {
     long countBySeverity(Severity severity);
 
     List<Bug> findTop5ByOrderByCreatedAtDesc();
+
+    List<Bug> findByTeamId(Long teamId);
+    List<Bug> findByTeam(Team team);
 }

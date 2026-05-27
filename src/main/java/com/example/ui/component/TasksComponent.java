@@ -147,8 +147,7 @@ public class TasksComponent extends VerticalLayout {
 
     private boolean canModifyTask(Task task) {
         if (currentUser == null) return false;
-        // Manager can always modify, or the assigned user
-        return userService.isManager() ||
+        return userService.isManager() || userService.isTeamLead() ||
                (task.getBug().getAssignee() != null && task.getBug().getAssignee().getId().equals(currentUser.getId()));
     }
 

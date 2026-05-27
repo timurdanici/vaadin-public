@@ -2,27 +2,31 @@ package com.example.presenter;
 
 
 import com.example.model.Bug;
+import com.example.model.User;
 import com.example.service.BugService;
+import com.example.service.TeamService;
 import com.example.service.UserService;
 import com.example.ui.component.BugForm;
 import com.example.ui.view.BugListView;
 import org.springframework.stereotype.Component;
 
 import javax.management.Notification;
+import java.util.List;
 
 @Component
 public class BugPresenter {
 
     private final BugService bugService;
-
     private final UserService userService;
+    private final TeamService teamService;
 
     private BugListView view;
     private BugForm form;
 
-    public BugPresenter(BugService bugService, UserService userService) {
+    public BugPresenter(BugService bugService, UserService userService, TeamService teamService) {
         this.bugService = bugService;
         this.userService = userService;
+        this.teamService = teamService;
     }
 
     public void setView(BugListView view) {
@@ -48,8 +52,23 @@ public class BugPresenter {
         form.setBug(null);
     }
 
-    public void loadBugs(){
-        view.showBugs(bugService.findAll());
+    public void loadBugs() {
+
+        User currentUser = userService.getCurrentUser();
+
+        List<Bug> bugs;
+
+        if (userService.isManager()) {
+            bugs = bugService.findAll();
+        } else {
+            bugs = bugService.findByUserTeam(currentUser);
+        }
+
+        view.showBugs(bugs);
+
+        if (userService.isManager()) {
+            view.showTeamFeatures(teamService.findAll());
+        }
     }
 
     public void saveBug(Bug bug) {

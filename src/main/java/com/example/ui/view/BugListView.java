@@ -1,14 +1,11 @@
 package com.example.ui.view;
-
 import com.example.model.Bug;
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.presenter.BugPresenter;
 import com.example.repository.BugCommentRepository;
-import com.example.service.CommentPermissionService;
-import com.example.service.UserService;
-import com.example.service.TaskService;
-import com.example.service.BugCommentService;
+import com.example.service.*;
 import com.example.ui.component.BugForm;
 import com.example.ui.component.CommentsComponent;
 import com.example.ui.component.TasksComponent;
@@ -26,10 +23,7 @@ import com.vaadin.flow.component.splitlayout.SplitLayout;
 import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
-
 import java.util.List;
-
-
 @Route(value = "", layout = MainLayout.class)
 @PermitAll
 @PageTitle("Bug List")
@@ -45,6 +39,7 @@ public class BugListView extends VerticalLayout {
     private final TaskService taskService;
 
     private ComboBox<BugStatus> filterStatus = new ComboBox<>("Filter by Status");
+    private ComboBox<Team> filterTeam = new ComboBox<>("Filter by Team");
     private Button newBugButton = new Button("New Bug");
     private List<Bug> allBugs = List.of();
     private User currentUser;
@@ -54,14 +49,14 @@ public class BugListView extends VerticalLayout {
     private boolean detailsVisible = false;
     SplitLayout split;
 
-    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService, CommentPermissionService  commentPermissionService, TaskService taskService, BugCommentService bugCommentService) {
+    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService, CommentPermissionService  commentPermissionService, TaskService taskService, BugCommentService bugCommentService, TeamService teamService) {
         addClassName("bug-list-view");
         setSizeFull();
         this.presenter = presenter;
         this.taskService = taskService;
         presenter.setView(this);
 
-        form = new BugForm(presenter, userService, taskService);
+        form = new BugForm(presenter, userService, taskService, teamService);
         comments = new CommentsComponent(commentRepository, userService,  commentPermissionService, bugCommentService);
         tasksComponent = new TasksComponent(taskService, userService, commentPermissionService);
 
@@ -99,9 +94,11 @@ public class BugListView extends VerticalLayout {
 
         HorizontalLayout toolbar = new HorizontalLayout();
         toolbar.setWidthFull();
+        Span spacer = new Span();
+        toolbar.setFlexGrow(1, spacer);
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-        toolbar.add(filterStatus, toggleDetailsButton);
+        toolbar.add(filterStatus, filterTeam, spacer, toggleDetailsButton);
 
         toggleDetailsButton.addClickListener(e -> {
             if (detailsVisible) {
@@ -139,15 +136,41 @@ public class BugListView extends VerticalLayout {
         filterStatus.setItems(BugStatus.values());
         filterStatus.addValueChangeListener(e -> applyFilters());
         filterStatus.setClearButtonVisible(true);
+
+        filterTeam.setItemLabelGenerator(Team::getName);
+        filterTeam.addValueChangeListener(e -> applyFilters());
+        filterTeam.setClearButtonVisible(true);
+        filterTeam.setVisible(false);
+    }
+
+    public void showTeamFeatures(List<Team> teams) {
+
+        filterTeam.setVisible(true);
+        filterTeam.setItems(teams);
+
+        grid.addColumn(bug ->
+                        bug.getTeam() != null
+                                ? bug.getTeam().getName()
+                                : "No Team")
+                .setHeader("Team");
     }
 
     private void applyFilters() {
+
         List<Bug> filtered = allBugs;
 
         if (filterStatus.getValue() != null) {
             BugStatus selectedStatus = filterStatus.getValue();
             filtered = filtered.stream()
                     .filter(bug -> bug.getStatus() == selectedStatus)
+                    .toList();
+        }
+
+        if (filterTeam.getValue() != null) {
+            Team selectedTeam = filterTeam.getValue();
+            filtered = filtered.stream()
+                    .filter(bug -> bug.getTeam() != null
+                            && bug.getTeam().getId().equals(selectedTeam.getId()))
                     .toList();
         }
 

@@ -1,6 +1,7 @@
 package com.example.presenter;
 
 
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.service.UserService;
@@ -32,31 +33,40 @@ public class UserPresenter {
         this.form = form;
     }
 
-    public void loadUsers(String searchTerm, UserRole roleFilter){
+    public void loadUsers(String search, UserRole role, Team team) {
+
         List<User> users = userService.findAll();
 
-        if (searchTerm != null && !searchTerm.isEmpty()) {
-            String lowerSearch = searchTerm.toLowerCase();
+        if (search != null && !search.isBlank()) {
             users = users.stream()
-                    .filter(u -> u.getUsername() != null && u.getUsername().toLowerCase().contains(lowerSearch))
-                    .collect(Collectors.toList());
+                    .filter(u -> u.getUsername().toLowerCase()
+                            .contains(search.toLowerCase()))
+                    .toList();
         }
 
-        if (roleFilter != null) {
+        if (role != null) {
             users = users.stream()
-                    .filter(u -> u.getRole() != null && u.getRole().getName() == roleFilter)
-                    .collect(Collectors.toList());
+                    .filter(u -> u.getRole() != null
+                            && u.getRole().getName() == role)
+                    .toList();
+        }
+
+        if (team != null) {
+            users = users.stream()
+                    .filter(u -> u.getTeam() != null
+                            && u.getTeam().getId().equals(team.getId()))
+                    .toList();
         }
 
         view.showUsers(users);
-        view.updateStats(userService.findAll());
+        view.updateStats(users);
     }
 
 
 
     public void saveUser(User user) {
         userService.save(user);
-        loadUsers(null, null);
+        loadUsers(null, null, null);
         view.clearSelection();
     }
 
@@ -70,7 +80,7 @@ public class UserPresenter {
             }
 
             userService.delete(user);
-            loadUsers(null, null);
+            loadUsers(null, null, null);
             view.clearSelection();
         }
     }
@@ -78,7 +88,7 @@ public class UserPresenter {
     public void deleteUserWithReassignment(User userToDelete, User newAssignee) {
         if (userToDelete != null && userToDelete.getId() != null && newAssignee != null) {
             userService.deleteWithReassignment(userToDelete, newAssignee);
-            loadUsers(null, null);
+            loadUsers(null, null, null);
             view.clearSelection();
         }
     }

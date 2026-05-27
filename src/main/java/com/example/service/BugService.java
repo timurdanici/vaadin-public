@@ -1,6 +1,7 @@
 package com.example.service;
 
 import com.example.model.Bug;
+import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.repository.BugRepository;
@@ -25,11 +26,39 @@ public class BugService {
         return repository.findAll();
     }
 
+    public List<Bug> findAllVisibleBugs() {
+        User user = userService.getCurrentUser();
+
+        if (userService.isManager()) {
+            return repository.findAll();
+        } else if (user.getTeam() != null) {
+            return repository.findByTeamId(user.getTeam().getId());
+        }
+        return List.of();
+    }
+
+    public List<Bug> findByTeam(Team team) {
+        return repository.findByTeam(team);
+    }
+
+    public List<Bug> findByUserTeam(User user) {
+        if (user.getTeam() == null) {
+            return List.of();
+        }
+
+        return repository.findByTeam(user.getTeam());
+    }
+
     public Bug save(Bug bug) {
+        User currentUser = userService.getCurrentUser();
 
         if (bug.getId() == null) {
 
             if (userService.isManager()) {
+
+                if(bug.getTeam() == null) {
+                    throw new RuntimeException("Manager must select team");
+                }
 
                 if (bug.getReporter() == null ||
                         bug.getAssignee() == null) {
@@ -39,6 +68,21 @@ public class BugService {
                         bug.getReporter().getUsername()
                 );
 
+            }
+            else if (userService.isTeamLead()) {
+
+                bug.setTeam(currentUser.getTeam());
+
+                if (bug.getReporter() == null ||
+                        bug.getAssignee() == null) {
+                    throw new RuntimeException(
+                            "Team lead must select users"
+                    );
+                }
+
+                bug.setReporterName(
+                        bug.getReporter().getUsername()
+                );
             } else {
 
                 bug.setReporter(
@@ -49,6 +93,10 @@ public class BugService {
                 bug.setAssignee(
                         userService.getRandomQA()
                 );
+
+                if (bug.getTeam() == null) {
+                    bug.setTeam(currentUser.getTeam());
+                }
             }
         }
 

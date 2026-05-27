@@ -1,501 +1,424 @@
-DROP DATABASE vaadin;
-
+DROP DATABASE IF EXISTS vaadin;
 CREATE DATABASE vaadin;
 USE vaadin;
 
-
-
+-- =====================================================
+-- ROLES
+-- =====================================================
 CREATE TABLE roles (
                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
                        name VARCHAR(50) NOT NULL UNIQUE
 );
 
+INSERT INTO roles(name) VALUES
+                            ('DEV'),
+                            ('QA'),
+                            ('MANAGER'),
+                            ('TEAM_LEAD');
+
+-- =====================================================
+-- TEAMS
+-- =====================================================
+CREATE TABLE teams (
+                       id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                       name VARCHAR(100) NOT NULL UNIQUE,
+                       team_lead_id BIGINT NULL
+);
+
+-- =====================================================
+-- USERS
+-- =====================================================
 CREATE TABLE users (
                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
                        username VARCHAR(100) NOT NULL UNIQUE,
-                       role_id BIGINT,
+                       role_id BIGINT NOT NULL,
+                       team_id BIGINT,
+                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-                       CONSTRAINT fk_users_role
-                           FOREIGN KEY (role_id) REFERENCES roles(id)
+                       FOREIGN KEY (role_id) REFERENCES roles(id),
+                       FOREIGN KEY (team_id) REFERENCES teams(id)
 );
 
+ALTER TABLE teams
+    ADD CONSTRAINT fk_team_lead
+        FOREIGN KEY (team_lead_id) REFERENCES users(id);
+
+-- =====================================================
+-- BUGS
+-- =====================================================
 CREATE TABLE bugs (
                       id BIGINT AUTO_INCREMENT PRIMARY KEY,
-                      title VARCHAR(200),
+
+                      title VARCHAR(200) NOT NULL,
                       description TEXT,
 
-                      severity ENUM('LOW','MEDIUM','HIGH','CRITICAL'),
-                      status ENUM('OPEN','IN_PROGRESS','TESTING','DONE'),
+                      severity ENUM('LOW','MEDIUM','HIGH','CRITICAL') NOT NULL,
+                      status ENUM('OPEN','IN_PROGRESS','TESTING','DONE') NOT NULL,
 
                       reporter_id BIGINT,
-                      reporter_name VARCHAR(100) NOT NULL,
+                      reporter_name VARCHAR(100),
+
                       assignee_id BIGINT,
+                      team_id BIGINT,
 
                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                          ON UPDATE CURRENT_TIMESTAMP,
 
-                      CONSTRAINT fk_bugs_reporter
-                          FOREIGN KEY (reporter_id) REFERENCES users(id),
-
-                      CONSTRAINT fk_bugs_assignee
-                          FOREIGN KEY (assignee_id) REFERENCES users(id)
+                      FOREIGN KEY (reporter_id) REFERENCES users(id),
+                      FOREIGN KEY (assignee_id) REFERENCES users(id),
+                      FOREIGN KEY (team_id) REFERENCES teams(id)
 );
 
+-- =====================================================
+-- COMMENTS
+-- =====================================================
 CREATE TABLE bug_comments (
-                               id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                              id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
-                               bug_id BIGINT NOT NULL,
-                               user_id BIGINT NOT NULL,
+                              bug_id BIGINT NOT NULL,
+                              user_id BIGINT NOT NULL,
 
-                               text TEXT NOT NULL,
-                               created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                              text TEXT NOT NULL,
 
-                               CONSTRAINT fk_comments_bug
-                                   FOREIGN KEY (bug_id) REFERENCES bugs(id)
-                                       ON DELETE CASCADE,
+                              created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-                               CONSTRAINT fk_comments_user
-                                   FOREIGN KEY (user_id) REFERENCES users(id)
+                              FOREIGN KEY (bug_id)
+                                  REFERENCES bugs(id)
+                                  ON DELETE CASCADE,
+
+                              FOREIGN KEY (user_id)
+                                  REFERENCES users(id)
 );
 
+-- =====================================================
+-- TASKS
+-- =====================================================
 CREATE TABLE tasks (
-                        id BIGINT AUTO_INCREMENT PRIMARY KEY,
+                       id BIGINT AUTO_INCREMENT PRIMARY KEY,
 
-                        bug_id BIGINT NOT NULL,
-                       /* assigned_to_id BIGINT,
-                        created_by_id BIGINT,*/
+                       bug_id BIGINT NOT NULL,
 
-                        title VARCHAR(200) NOT NULL,
-                        description VARCHAR(500),
-                        completed BOOLEAN DEFAULT FALSE,
+                       title VARCHAR(200) NOT NULL,
+                       description VARCHAR(500),
 
-                        CONSTRAINT fk_tasks_bug
-                            FOREIGN KEY (bug_id) REFERENCES bugs(id)
+                       completed BOOLEAN DEFAULT FALSE,
 
-                      /*  CONSTRAINT fk_tasks_assigned
-                            FOREIGN KEY (assigned_to_id) REFERENCES users(id),
+                       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
 
-                        CONSTRAINT fk_tasks_creator
-                            FOREIGN KEY (created_by_id) REFERENCES users(id)*/
+                       FOREIGN KEY (bug_id)
+                           REFERENCES bugs(id)
+                           ON DELETE CASCADE
 );
 
-INSERT INTO roles (name) VALUES
-                             ('DEV'),
-                             ('QA'),
-                             ('MANAGER');
+-- =====================================================
+-- USERS
+-- =====================================================
+INSERT INTO users(username, role_id) VALUES
+                                         ('Alice',4),
+                                         ('Bob',1),
+                                         ('Charlie',1),
+                                         ('Diana',2),
+                                         ('Ethan',2),
 
-INSERT INTO users (username, role_id) VALUES
-                                          ('Alice', 3),
-                                          ('Bob', 1),
-                                          ('Charlie', 1),
-                                          ('Diana', 2),
-                                          ('Ethan', 2),
-                                          ('Frank', 1),
-                                          ('Grace', 3),
-                                          ('Henry', 1),
-                                          ('Irene', 2),
-                                          ('Jack', 1),
-                                          ('Karen', 3),
-                                          ('Leo', 1),
-                                          ('Mona', 2),
-                                          ('Nathan', 1),
-                                          ('Olivia', 2),
-                                          ('Paul', 1),
-                                          ('Quentin', 1),
-                                          ('Rachel', 3),
-                                          ('Steve', 2),
-                                          ('Tom', 1),
-                                          ('Uma', 2),
-                                          ('Victor', 1),
-                                          ('Wendy', 3),
-                                          ('Xavier', 1),
-                                          ('Yara', 2),
-                                          ('Zack', 1);
+                                         ('Frank',1),
+                                         ('Grace',4),
+                                         ('Henry',1),
+                                         ('Irene',2),
+                                         ('Jack',1),
+
+                                         ('Karen',4),
+                                         ('Leo',1),
+                                         ('Mona',2),
+                                         ('Nathan',1),
+                                         ('Olivia',2),
+
+                                         ('Paul',1),
+                                         ('Quentin',1),
+                                         ('Rachel',4),
+                                         ('Steve',2),
+                                         ('Tom',1),
+
+                                         ('Uma',1),
+                                         ('Victor',2),
+                                         ('Wendy',1),
+                                         ('Xavier',1),
+                                         ('Yuki',2),
+
+                                         ('Zane',1),
+                                         ('Emma',2),
+                                         ('Noah',1),
+                                         ('Liam',1),
+                                         ('Sophia',2),
+
+                                         ('Lucas',1),
+                                         ('Mia',1);
+
+
+INSERT INTO users(username, role_id)
+VALUES ('Manager', 3);
+-- =====================================================
+-- TEAMS
+-- =====================================================
+INSERT INTO teams(name, team_lead_id) VALUES
+                                          ('Frontend',1),
+                                          ('Backend',7),
+                                          ('QA',11),
+                                          ('Platform',18),
+                                          ('Mobile',21),
+                                          ('DevOps',24);
+
+-- =====================================================
+-- ASSIGN USERS TO TEAMS
+-- =====================================================
+
+UPDATE users SET team_id = 1 WHERE id IN (1,2,3,4,5);
+UPDATE users SET team_id = 2 WHERE id IN (6,7,8,9,10);
+UPDATE users SET team_id = 3 WHERE id IN (11,12,13,14,15);
+UPDATE users SET team_id = 4 WHERE id IN (16,17,18,19,20);
+UPDATE users SET team_id = 5 WHERE id IN (21,22,23,24,25);
+UPDATE users SET team_id = 6 WHERE id IN (26,27,28,29,30,31,32);
+
+-- =====================================================
+-- BUGS
+-- =====================================================
 INSERT INTO bugs
-(title, description, severity, status, reporter_id, reporter_name, assignee_id)
+(title, description, severity, status, reporter_id, reporter_name, assignee_id, team_id)
 VALUES
 
-    ('Login button not working on Chrome',
-     'Clicking login does nothing after form submit',
-     'CRITICAL','OPEN',4,'Diana',2),
-
-    ('Password reset email not sent',
-     'Users never receive reset email from SMTP service',
-     'CRITICAL','IN_PROGRESS',5,'Ethan',3),
-
-    ('Dashboard loads too slowly',
-     'Initial load exceeds 12 seconds on production',
-     'HIGH','OPEN',1,'Alice',6),
-
-    ('UI misalignment in settings page',
-     'Buttons overlap in Safari browser',
-     'MEDIUM','TESTING',4,'Diana',7),
-
-    ('Search results not filtered correctly',
-     'Status filter does not update grid results',
-     'HIGH','IN_PROGRESS',5,'Ethan',2),
+    ('Login button not working','Button click does nothing','CRITICAL','OPEN',4,'Diana',2,1),
+    ('Header overlaps content','Responsive issue on tablets','MEDIUM','IN_PROGRESS',5,'Ethan',3,1),
+    ('Dark mode text invisible','CSS variables broken','HIGH','TESTING',4,'Diana',2,1),
+    ('Profile save returns 500','NullPointerException during save','HIGH','OPEN',2,'Bob',6,2),
+    ('Slow API response','Requests take more than 5 seconds','HIGH','IN_PROGRESS',1,'Alice',6,2),
+    ('Memory leak detected','Heap usage continuously increases','CRITICAL','OPEN',1,'Alice',6,2),
+    ('Session timeout too short','Users logged out after 2 minutes','LOW','OPEN',9,'Irene',6,2),
+    ('Search crash on empty query','Backend throws exception','MEDIUM','DONE',3,'Charlie',2,1),
+    ('Notifications not sent','SMTP integration broken','HIGH','OPEN',9,'Irene',7,2),
+    ('File upload fails','Files larger than 20MB rejected','HIGH','TESTING',13,'Mona',6,2),
+
+    ('Pagination broken','Page index incorrect','MEDIUM','OPEN',20,'Tom',7,4),
+    ('Dashboard flickers','Infinite rerender loop','LOW','OPEN',5,'Ethan',2,1),
+    ('Chart not rendering','Library initialization issue','MEDIUM','OPEN',20,'Tom',2,1),
+    ('API authentication fails','JWT token invalidated incorrectly','HIGH','OPEN',2,'Bob',6,2),
+    ('Logout redirect broken','Redirect loop appears','LOW','DONE',4,'Diana',2,1),
+    ('iOS layout issue','Buttons overflow container','MEDIUM','OPEN',8,'Henry',21,5),
+    ('Android application crash','Crash after login','HIGH','OPEN',8,'Henry',21,5),
+    ('CI pipeline fails','GitHub Actions failure','HIGH','OPEN',18,'Rachel',16,4),
+    ('Deployment stuck','Kubernetes pod never becomes ready','CRITICAL','IN_PROGRESS',18,'Rachel',16,4),
+    ('Logs missing in production','ELK stack issue','LOW','OPEN',14,'Nathan',16,4),
 
-    ('File upload crashes backend',
-     'Large files cause 500 error in upload service',
-     'CRITICAL','OPEN',8,'Henry',10),
+    ('Filtering returns wrong data','Incorrect query conditions','MEDIUM','TESTING',5,'Ethan',2,1),
+    ('Sorting order incorrect','Descending order broken','LOW','OPEN',5,'Ethan',2,1),
+    ('Cache not applied','Redis cache misses','MEDIUM','OPEN',1,'Alice',6,2),
+    ('Password reset email missing','Mail service timeout','HIGH','OPEN',9,'Irene',7,2),
+    ('User validation bug','Frontend validation mismatch','MEDIUM','OPEN',2,'Bob',6,2),
 
-    ('Notification badge stuck at zero',
-     'Unread counter does not refresh after read',
-     'LOW','DONE',11,'Karen',12),
+    ('Mobile menu broken','Hamburger menu not clickable','LOW','OPEN',22,'Victor',23,5),
+    ('Push notifications delayed','Firebase integration issue','MEDIUM','IN_PROGRESS',25,'Yuki',21,5),
+    ('Database connection leak','Connections not closed','CRITICAL','OPEN',27,'Emma',28,6),
+    ('Docker build failing','Incorrect Dockerfile path','HIGH','OPEN',27,'Emma',29,6),
+    ('Metrics endpoint unavailable','Prometheus scrape fails','MEDIUM','OPEN',30,'Sophia',31,6),
 
-    ('Dark mode text invisible',
-     'Text blends into background in dark theme',
-     'MEDIUM','DONE',4,'Diana',6),
-
-    ('Pagination duplicates records',
-     'Last page shows repeated items',
-     'MEDIUM','IN_PROGRESS',9,'Irene',7),
-
-    ('Session timeout too aggressive',
-     'Users logged out after 2 minutes idle',
-     'HIGH','OPEN',5,'Ethan',2),
-
-    ('OAuth login fails intermittently',
-     'Google login throws random exceptions',
-     'CRITICAL','OPEN',10,'Jack',19),
-
-    ('Memory leak in backend service',
-     'RAM usage grows continuously under load',
-     'CRITICAL','OPEN',1,'Alice',10),
-
-    ('Incorrect timezone conversion',
-     'Displayed time is always UTC instead of local',
-     'MEDIUM','TESTING',12,'Leo',14),
-
-    ('Broken footer link',
-     'Privacy policy returns 404 error',
-     'LOW','DONE',6,'Frank',15),
-
-    ('Graph chart not rendering',
-     'Analytics page shows blank chart component',
-     'HIGH','TESTING',7,'Grace',16),
-
-    ('Export CSV fails for large datasets',
-     'Server throws timeout exception',
-     'CRITICAL','IN_PROGRESS',3,'Charlie',13),
-
-    ('User avatar upload slow',
-     'Image upload takes more than 20 seconds',
-     'MEDIUM','OPEN',8,'Henry',17),
-
-    ('Settings not saved after refresh',
-     'User preferences reset after reload',
-     'HIGH','IN_PROGRESS',9,'Irene',18),
-
-    ('Role permission bug',
-     'QA users can delete bugs accidentally',
-     'CRITICAL','OPEN',14,'Nathan',23),
-
-    ('Search performance degraded',
-     'Query execution time increases under load',
-     'HIGH','TESTING',11,'Karen',20),
-
-    ('Language switch resets session',
-     'Changing locale logs out user',
-     'MEDIUM','OPEN',12,'Leo',21),
-
-    ('Duplicate email notifications',
-     'Users receive multiple identical emails',
-     'LOW','DONE',13,'Mona',22),
-
-    ('API returns intermittent 500 error',
-     'GET /api/users randomly fails',
-     'CRITICAL','OPEN',2,'Bob',8),
-
-    ('UI freezes on bug list',
-     'Grid becomes unresponsive after filtering',
-     'HIGH','IN_PROGRESS',5,'Ethan',3),
-
-    ('Comment section not updating',
-     'New comments do not appear until refresh',
-     'MEDIUM','TESTING',4,'Diana',6),
-
-    ('Assignee dropdown empty',
-     'No users shown in assignment selector',
-     'HIGH','OPEN',1,'Alice',2),
-
-    ('Bug status not persisting',
-     'Status resets after update',
-     'CRITICAL','IN_PROGRESS',9,'Irene',10),
-
-    ('Mobile layout broken on iOS',
-     'Buttons overflow screen width',
-     'MEDIUM','OPEN',8,'Henry',7),
-
-    ('Search index not updated',
-     'New bugs not searchable immediately',
-     'HIGH','TESTING',3,'Charlie',6);
-
-
-INSERT INTO bug_comments (bug_id, user_id, text)
-VALUES
-
--- LOGIN BUG
-(1,2,'Reproduced on Chrome 122'),
-(1,4,'QA confirmed issue on Windows as well'),
-(1,3,'Investigating frontend handler'),
-(1,2,'Found JS error in console'),
-
--- PASSWORD RESET
-(2,3,'SMTP logs show timeout'),
-(2,5,'QA cannot receive emails either'),
-(2,6,'Possible misconfiguration in mail service'),
-(2,3,'Fix deployed to staging'),
-
--- DASHBOARD
-(3,6,'Added caching layer'),
-(3,7,'Still slow on production dataset'),
-(3,2,'Profiling CPU usage now'),
-
--- UI ISSUE
-(4,7,'Safari CSS bug confirmed'),
-(4,4,'QA verified layout shift'),
-(4,7,'Fix pushed to branch fix/ui'),
-
--- SEARCH FILTER
-(5,2,'Refactoring filter logic'),
-(5,3,'Frontend not sending correct query param'),
-(5,2,'Fixed mapping issue'),
-
--- UPLOAD CRASH
-(6,10,'Stacktrace points to memory overflow'),
-(6,8,'Reproduced with 50MB files'),
-(6,10,'Added streaming upload fix'),
-
--- NOTIFICATION
-(7,12,'Badge update event missing'),
-(7,11,'Working as expected after patch'),
-
--- DARK MODE
-(8,6,'Adjusted contrast ratios'),
-(8,4,'QA approved fix'),
-
--- PAGINATION
-(9,7,'Duplicate SQL offset issue found'),
-(9,9,'Fix deployed to test env'),
-
--- SESSION TIMEOUT
-(10,2,'Auth token expiry misconfigured'),
-(10,5,'QA confirms premature logout'),
-(10,2,'Increased TTL to 30 minutes'),
-
--- OAUTH
-(11,19,'Google callback failing intermittently'),
-(11,10,'External API latency spikes'),
-(11,19,'Retry mechanism added'),
-
--- MEMORY LEAK
-(12,10,'Heap dump analysis in progress'),
-(12,1,'Service grows 200MB per hour'),
-(12,10,'Found unclosed streams'),
-
--- TIMEZONE
-(13,14,'Using UTC conversion everywhere'),
-(13,12,'Fix requires frontend update'),
-
--- FOOTER
-(14,15,'Broken link replaced'),
-(14,6,'QA verified fix'),
-
--- CHART
-(15,16,'Library upgrade required'),
-(15,7,'Still blank on Safari'),
-
--- EXPORT CSV
-(16,13,'Large dataset timeout confirmed'),
-(16,3,'Streaming export implemented'),
-
--- AVATAR UPLOAD
-(17,17,'Image compression added'),
-(17,8,'Still slow on mobile'),
-
--- SETTINGS
-(18,18,'DB commit missing'),
-(18,9,'Fixed transaction rollback'),
-
--- ROLE BUG
-(19,23,'Critical security issue reproduced'),
-(19,14,'Fix requires role validation layer'),
-
--- SEARCH PERFORMANCE
-(20,20,'Index missing on status column'),
-(20,11,'Query optimized'),
-
--- LANGUAGE SWITCH
-(21,21,'Session invalidation bug'),
-(21,12,'Fixed locale handler'),
-
--- EMAIL DUPLICATION
-(22,22,'Duplicate trigger found'),
-(22,13,'Removed redundant listener'),
-
--- API ERROR
-(23,8,'Null pointer in user service'),
-(23,2,'Retry logic added'),
-
--- UI FREEZE
-(24,3,'Grid re-render loop detected'),
-(24,5,'Fixed state update issue'),
-
--- COMMENTS NOT UPDATING
-(25,6,'WebSocket missing event emit'),
-(25,4,'Fixed push update'),
-
--- ASSIGNEE DROPDOWN
-(26,2,'User query filtering broken'),
-(26,1,'Fix applied'),
-
--- STATUS RESET
-(27,10,'Transaction not committed'),
-(27,9,'Resolved persistence issue'),
-
--- MOBILE LAYOUT
-(28,7,'Flexbox overflow issue'),
-(28,4,'QA confirmed fix'),
-
--- SEARCH INDEX
-(29,6,'Index refresh job missing'),
-(29,3,'Added scheduled reindex');
-
-
-INSERT INTO tasks
-(bug_id, title, description, completed)
-VALUES
-
--- Bug 1
-(1, 'Debug Chrome login issue', 'Check browser console for errors', false),
-(1, 'Test on different Chrome versions', 'Verify issue on latest Chrome', false),
-(1, 'Write unit tests for login', 'Add tests to prevent regression', false),
-
--- Bug 2
-(2, 'Check SMTP configuration', 'Verify mail server settings', true),
-(2, 'Test email delivery', 'Send test email to verify service', true),
-(2, 'Deploy patch to production', 'Push SMTP fix to prod', false),
-
--- Bug 3
-(3, 'Profile dashboard load time', 'Use profiler to find bottlenecks', false),
-(3, 'Optimize database queries', 'Add indexes for slow queries', false),
-(3, 'Implement caching layer', 'Cache dashboard data', false),
-(3, 'Test performance improvements', 'Load test after optimization', false),
-
--- Bug 4
-(4, 'Fix Safari CSS bug', 'Use CSS vendor prefixes', true),
-(4, 'Test in multiple browsers', 'Verify fix on Safari, Chrome, Firefox', true),
-(4, 'QA approval', 'Final QA testing', false),
-
--- Bug 5
-(5, 'Investigate filter issue', 'Debug filter logic', false),
-(5, 'Fix filter mapping', 'Correct status filter parameter', false),
-(5, 'Write filter tests', 'Add unit tests for filter', false),
-
--- Bug 6
-(6, 'Analyze memory overflow', 'Check heap dump', false),
-(6, 'Implement chunked upload', 'Split large files into chunks', false),
-(6, 'Test with large files', 'Verify fix works for 500MB+ files', false),
-
--- Bug 7
-(7, 'Debug badge update', 'Check event listeners', true),
-(7, 'Verify notification count', 'Test badge increments', true),
-
--- Bug 8
-(8, 'Adjust color contrast', 'Use WCAG compliant colors', true),
-(8, 'Test readability', 'Verify text is readable', true),
-
--- Bug 9
-(9, 'Debug SQL offset bug', 'Review pagination query', false),
-(9, 'Fix offset calculation', 'Correct pagination logic', false),
-
--- Bug 10
-(10, 'Increase session TTL', 'Change timeout to 30 minutes', false),
-(10, 'Test session persistence', 'Verify user stays logged in', false),
-
--- Bug 11
-(11, 'Add retry mechanism', 'Implement exponential backoff', false),
-(11, 'Test OAuth flow', 'Verify Google login', false),
-
--- Bug 12
-(12, 'Analyze heap dump', 'Identify memory leak', false),
-(12, 'Fix unclosed resources', 'Close streams', false),
-(12, 'Load test after fix', 'Monitor memory usage', false),
-
--- Bug 13
-(13, 'Implement local timezone', 'Convert UTC to local', false),
-(13, 'Test timezone logic', 'Verify correct time', false),
-
--- Bug 14
-(14, 'Update privacy policy URL', 'Fix link', true),
-(14, 'Verify link works', 'Test privacy page loads', true),
-
--- Bug 15
-(15, 'Upgrade chart library', 'Update version', false),
-(15, 'Test chart on Safari', 'Verify rendering', false),
-
--- Bug 16
-(16, 'Implement streaming export', 'Use CSV streaming', false),
-(16, 'Test with 100k records', 'Verify export completes', false),
-
--- Bug 17
-(17, 'Implement image compression', 'Compress images', false),
-(17, 'Optimize upload endpoint', 'Add CDN', false),
-
--- Bug 18
-(18, 'Debug transaction issue', 'Check save logic', false),
-(18, 'Add transaction tests', 'Verify persistence', false),
-
--- Bug 19
-(19, 'Add role validation', 'Implement checks', false),
-(19, 'Security review', 'Audit permissions', false),
-
--- Bug 20
-(20, 'Add database index', 'Create status index', false),
-(20, 'Optimize query', 'Rewrite search', false),
-
--- Bug 21
-(21, 'Fix locale handler', 'Preserve session', false),
-(21, 'Test language switch', 'Verify persistence', false),
-
--- Bug 22
-(22, 'Remove redundant trigger', 'Delete listener', true),
-(22, 'Test email delivery', 'Verify one email', true),
-
--- Bug 23
-(23, 'Add error logging', 'Log errors', false),
-(23, 'Add retry logic', 'Implement retry', false),
-
--- Bug 24
-(24, 'Fix re-render loop', 'Optimize rendering', false),
-(24, 'Performance monitoring', 'Add metrics', false),
-
--- Bug 25
-(25, 'Add WebSocket events', 'Real-time updates', false),
-(25, 'Test live updates', 'Verify comments appear', false),
-
--- Bug 26
-(26, 'Debug user query', 'Check filtering', false),
-(26, 'Verify dropdown populates', 'Test selection', false),
-
--- Bug 27
-(27, 'Fix database transaction', 'Ensure commit', false),
-(27, 'Test status updates', 'Verify persistence', false),
-
--- Bug 28
-(28, 'Fix flexbox overflow', 'Use media queries', false),
-(28, 'Test on iOS devices', 'Verify layout', false),
-
--- Bug 29
-(29, 'Create scheduled reindex', 'Add cron job', false),
-(29, 'Test reindex job', 'Verify searchability', false);
-
-
-INSERT INTO bug_comments (bug_id, user_id, text)
-VALUES
-
--- LOGIN BUG
-(1,4,'Reproduced on Chrome 122'),
-(1,10,'Reproduced on Chrome 122');
-
-SELECT * FROM bugs
+    ('Accessibility issue','Missing aria-labels','LOW','OPEN',4,'Diana',3,1),
+    ('Broken sidebar links','Navigation mismatch','LOW','DONE',5,'Ethan',2,1),
+    ('Export CSV fails','Encoding issue detected','MEDIUM','OPEN',13,'Mona',14,3),
+    ('Import CSV broken','Validation parser failure','HIGH','IN_PROGRESS',15,'Olivia',14,3),
+    ('QA report generation fails','Template missing','MEDIUM','OPEN',19,'Steve',12,3),
+
+    ('Image compression issue','Uploaded image quality too low','LOW','OPEN',22,'Victor',23,5),
+    ('Refresh token expired','Security policy issue','HIGH','OPEN',9,'Irene',6,2),
+    ('Thread deadlock','Concurrent access issue','CRITICAL','OPEN',27,'Emma',28,6),
+    ('Audit logs duplicated','Duplicate insertions detected','MEDIUM','TESTING',18,'Rachel',31,6),
+    ('Theme switching lag','CSS transition freeze','LOW','OPEN',4,'Diana',3,1);
+
+-- =====================================================
+-- TASKS
+-- =====================================================
+
+INSERT INTO tasks(bug_id,title,description,completed) VALUES
+
+                                                          (1,'Fix click listener','Check frontend event binding',false),
+                                                          (1,'Add integration test','Verify login button flow',false),
+
+                                                          (2,'Fix responsive styles','Adjust tablet breakpoints',false),
+                                                          (2,'Test Safari','Verify layout rendering',true),
+
+                                                          (3,'Fix CSS variables','Restore contrast colors',false),
+                                                          (3,'Add dark mode tests','Validate all themes',false),
+
+                                                          (4,'Handle null values','Prevent NullPointerException',false),
+                                                          (4,'Add logging','Improve debugging',true),
+
+                                                          (5,'Optimize SQL','Add indexes to queries',true),
+                                                          (5,'Profile API','Analyze slow endpoints',false),
+
+                                                          (6,'Generate heap dump','Inspect retained objects',false),
+                                                          (6,'Check singleton beans','Possible memory retention',false),
+
+                                                          (7,'Increase timeout','Update security config',true),
+                                                          (7,'Verify session policy','Test expiration logic',false),
+
+                                                          (8,'Handle empty input','Prevent invalid query',true),
+                                                          (8,'Add unit test','Verify empty search',true),
+
+                                                          (9,'Fix SMTP settings','Update mail server config',false),
+                                                          (9,'Retry failed emails','Implement retry logic',false),
+
+                                                          (10,'Increase upload size','Support larger files',true),
+                                                          (10,'Validate file types','Restrict invalid uploads',false),
+
+                                                          (11,'Fix offset logic','Correct pagination query',false),
+                                                          (11,'Add pagination tests','Verify navigation',false),
+
+                                                          (12,'Fix rerender issue','Prevent recursive updates',false),
+                                                          (12,'Optimize refresh logic','Reduce unnecessary renders',false),
+
+                                                          (13,'Reinitialize charts','Fix chart lifecycle',false),
+                                                          (13,'Update chart library','Upgrade dependency',true),
+
+                                                          (14,'Validate JWT','Fix expiration handling',false),
+                                                          (14,'Update auth filter','Improve security flow',false),
+
+                                                          (15,'Fix redirect logic','Prevent redirect loops',true),
+                                                          (15,'Add logout tests','Verify session cleanup',true),
+
+                                                          (16,'Fix iOS CSS','Adjust flex layout',false),
+                                                          (16,'Test iPhone devices','Cross-device validation',false),
+
+                                                          (17,'Analyze crash logs','Check Android stacktrace',false),
+                                                          (17,'Fix lifecycle issue','Handle activity restore',false),
+
+                                                          (18,'Update workflow file','Fix CI YAML',false),
+                                                          (18,'Check environment vars','Missing secrets',false),
+
+                                                          (19,'Inspect Kubernetes config','Review readiness probes',false),
+                                                          (19,'Restart deployment','Check cluster state',true),
+
+                                                          (20,'Restore log pipeline','Fix ELK forwarding',false),
+                                                          (20,'Verify log retention','Check storage policy',false),
+
+                                                          (21,'Fix backend filter','Correct query conditions',true),
+                                                          (21,'Add filter tests','Validate filtering logic',false),
+
+                                                          (22,'Fix sorting comparator','Correct ordering logic',false),
+                                                          (22,'Add sorting tests','Verify asc/desc sorting',false),
+
+                                                          (23,'Configure Redis','Enable cache storage',false),
+                                                          (23,'Monitor cache hits','Add metrics',false),
+
+                                                          (24,'Fix mail timeout','Improve email delivery',false),
+                                                          (24,'Add retry policy','Prevent failed resets',false),
+
+                                                          (25,'Fix validation','Align frontend/backend rules',false),
+                                                          (25,'Add validation tests','Verify all cases',false);
+
+-- =====================================================
+-- COMMENTS
+-- =====================================================
+
+INSERT INTO bug_comments(bug_id,user_id,text) VALUES
+
+                                                  (1,2,'Issue reproduced on Chrome'),
+                                                  (1,4,'Edge browser affected too'),
+                                                  (1,3,'Frontend event not triggered'),
+
+                                                  (2,5,'Tablet layout completely broken'),
+                                                  (2,2,'Fix already in progress'),
+
+                                                  (3,2,'Dark mode variables missing'),
+                                                  (3,4,'Issue visible on Firefox'),
+
+                                                  (4,6,'Found stacktrace in logs'),
+                                                  (4,2,'Working on backend validation'),
+
+                                                  (5,6,'SQL query optimized'),
+                                                  (5,1,'Performance improved slightly'),
+                                                  (5,10,'Need load testing'),
+
+                                                  (6,6,'Heap dump generated'),
+                                                  (6,7,'Potential singleton issue'),
+
+                                                  (7,9,'Users complaining frequently'),
+                                                  (7,6,'Security timeout config too strict'),
+
+                                                  (8,2,'Crash fixed locally'),
+                                                  (8,3,'Needs QA verification'),
+
+                                                  (9,7,'SMTP issue confirmed'),
+                                                  (9,10,'Email retries failing'),
+
+                                                  (10,6,'Upload limit increased'),
+                                                  (10,13,'Need frontend validation'),
+
+                                                  (11,7,'Pagination logic incorrect'),
+                                                  (11,16,'Backend query issue'),
+
+                                                  (12,2,'Infinite rerender reproduced'),
+                                                  (12,5,'Looks related to state updates'),
+
+                                                  (13,2,'Chart library outdated'),
+                                                  (13,20,'Issue visible on dashboard'),
+
+                                                  (14,6,'JWT validation failing'),
+                                                  (14,9,'Token expiration incorrect'),
+
+                                                  (15,2,'Redirect issue fixed'),
+                                                  (15,4,'Verified on staging'),
+
+                                                  (16,21,'iOS Safari issue confirmed'),
+                                                  (16,22,'CSS overflow reproduced'),
+
+                                                  (17,21,'Crash logs uploaded'),
+                                                  (17,25,'Android 14 affected'),
+
+                                                  (18,16,'CI pipeline broken after merge'),
+                                                  (18,18,'Environment variables missing'),
+
+                                                  (19,16,'Kubernetes pod stuck'),
+                                                  (19,18,'Cluster resources low'),
+
+                                                  (20,16,'No logs in Kibana'),
+                                                  (20,14,'ELK ingestion issue'),
+
+                                                  (21,2,'Filters working now'),
+                                                  (21,5,'Needs additional testing'),
+
+                                                  (22,2,'Sorting still broken'),
+                                                  (22,3,'Comparator issue identified'),
+
+                                                  (23,6,'Redis cache connected'),
+                                                  (23,1,'Cache hit ratio improved'),
+
+                                                  (24,7,'Reset email delayed'),
+                                                  (24,9,'Timeout issue reproduced'),
+
+                                                  (25,6,'Validation mismatch fixed'),
+                                                  (25,2,'Frontend rules updated'),
+
+                                                  (28,28,'Connection leak reproduced'),
+                                                  (28,27,'Investigating datasource config'),
+
+                                                  (38,28,'Deadlock found in logs'),
+                                                  (38,31,'Concurrent transactions overlap'),
+
+                                                  (39,31,'Duplicate logs appear randomly'),
+                                                  (39,18,'Audit trigger may be duplicated');
+
+-- =====================================================
+-- TEST QUERY
+-- =====================================================
+
+SELECT
+    b.id,
+    b.title,
+    b.status,
+    b.severity,
+    reporter.username AS reporter,
+    assignee.username AS assignee,
+    t.name AS team
+FROM bugs b
+         LEFT JOIN users reporter ON b.reporter_id = reporter.id
+         LEFT JOIN users assignee ON b.assignee_id = assignee.id
+         LEFT JOIN teams t ON b.team_id = t.id
+ORDER BY b.id;
