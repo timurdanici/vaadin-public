@@ -5,9 +5,6 @@ import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import com.example.presenter.BugPresenter;
-import com.example.service.TeamService;
-import com.example.service.UserService;
-import com.example.service.TaskService;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -26,8 +23,9 @@ import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.data.binder.Binder;
 import com.vaadin.flow.data.binder.ValidationException;
 import com.vaadin.flow.data.binder.ValidationResult;
-import org.springframework.security.core.context.SecurityContextHolder;
 import java.util.List;
+
+
 public class BugForm extends VerticalLayout {
     private TextField title = new TextField("Title");
     private TextArea description = new TextArea("Description");
@@ -46,20 +44,14 @@ public class BugForm extends VerticalLayout {
     private Bug bug;
     private BugStatus originalStatus;
     private final BugPresenter presenter;
-    private final UserService userService;
-    private final TaskService taskService;
-    private final TeamService teamService;
 
-    public BugForm(BugPresenter presenter, UserService userService, TaskService taskService,  TeamService teamService) {
+    public BugForm(BugPresenter presenter) {
         this.presenter = presenter;
-        this.userService = userService;
-        this.taskService = taskService;
-        this.teamService = teamService;
 
         severity.setItems(Severity.values());
         status.setItems(BugStatus.values());
 
-        team.setItems(teamService.findAll());
+        team.setItems(presenter.getAllTeams());
         team.setItemLabelGenerator(Team::getName);
 
         reporter.setEnabled(false);
@@ -90,11 +82,11 @@ public class BugForm extends VerticalLayout {
             assignee.setEnabled(true);
 
             reporter.setItems(
-                    userService.findUsersByTeam(selectedTeam)
+                    presenter.findUsersByTeam(selectedTeam)
             );
 
             assignee.setItems(
-                    userService.findQAUsersByTeam(selectedTeam)
+                    presenter.findQAUsersByTeam(selectedTeam)
             );
         });
         configureValidation();
@@ -147,9 +139,9 @@ public class BugForm extends VerticalLayout {
                 .withValidator((newStatus, context) -> {
                     if (newStatus == null) return !status.isVisible() ? ValidationResult.ok() : ValidationResult.error("Status required");
 
-                    boolean isManager = userService.isManager();
+                    boolean isManager = presenter.isManager();
                     if (newStatus == BugStatus.DONE && bug != null && bug.getId() != null) {
-                        if (taskService.hasIncompleteTasks(bug.getId())) {
+                        if (presenter.hasIncompleteTasks(bug.getId())) {
                             return ValidationResult.error("Cannot set to DONE: all tasks must be completed");
                         }
                     }
@@ -207,10 +199,10 @@ public class BugForm extends VerticalLayout {
 
     public void setBug(Bug bug) {
 
-        User currentUser = userService.getCurrentUser();
+        User currentUser = presenter.getCurrentUser();
 
-        boolean isManager = userService.isManager();
-        boolean isTeamLead = userService.isTeamLead();
+        boolean isManager = presenter.isManager();
+        boolean isTeamLead = presenter.isTeamLead();
 
         boolean isNewBug = (bug == null || bug.getId() == null);
 
@@ -250,10 +242,10 @@ public class BugForm extends VerticalLayout {
 
                 team.setReadOnly(false);
 
-                reporter.setItems(userService.findAll());
+                reporter.setItems(presenter.getAllUsers());
 
                 assignee.setItems(
-                        userService.getAllQAUsers()
+                        presenter.getAllQAUsers()
                 );
 
             } else if (isTeamLead) {
@@ -266,13 +258,13 @@ public class BugForm extends VerticalLayout {
                 assignee.setEnabled(true);
 
                 reporter.setItems(
-                        userService.findUsersByTeam(
+                        presenter.findUsersByTeam(
                                 currentUser.getTeam()
                         )
                 );
 
                 assignee.setItems(
-                        userService.findQAUsersByTeam(
+                        presenter.findQAUsersByTeam(
                                 currentUser.getTeam()
                         )
                 );
@@ -345,13 +337,13 @@ public class BugForm extends VerticalLayout {
                 assignee.setReadOnly(false);
 
                 reporter.setItems(
-                        userService.findUsersByTeam(
+                        presenter.findUsersByTeam(
                                 currentUser.getTeam()
                         )
                 );
 
                 assignee.setItems(
-                        userService.findQAUsersByTeam(
+                        presenter.findQAUsersByTeam(
                                 currentUser.getTeam()
                         )
                 );

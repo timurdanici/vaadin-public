@@ -4,11 +4,10 @@ import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.presenter.BugPresenter;
-import com.example.repository.BugCommentRepository;
-import com.example.service.*;
 import com.example.ui.component.BugForm;
 import com.example.ui.component.CommentsComponent;
 import com.example.ui.component.TasksComponent;
+import com.example.ui.component.AttachmentsComponent;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
@@ -34,9 +33,9 @@ public class BugListView extends VerticalLayout {
     private final BugForm form;
     private final CommentsComponent comments;
     private final TasksComponent tasksComponent;
+    private final AttachmentsComponent attachments;
 
     private final BugPresenter presenter;
-    private final TaskService taskService;
 
     private ComboBox<BugStatus> filterStatus = new ComboBox<>("Filter by Status");
     private ComboBox<Team> filterTeam = new ComboBox<>("Filter by Team");
@@ -49,16 +48,16 @@ public class BugListView extends VerticalLayout {
     private boolean detailsVisible = false;
     SplitLayout split;
 
-    public BugListView(BugPresenter presenter, BugCommentRepository commentRepository, UserService userService, CommentPermissionService  commentPermissionService, TaskService taskService, BugCommentService bugCommentService, TeamService teamService) {
+    public BugListView(BugPresenter presenter, CommentsComponent comments, TasksComponent tasksComponent, AttachmentsComponent attachments) {
         addClassName("bug-list-view");
         setSizeFull();
         this.presenter = presenter;
-        this.taskService = taskService;
         presenter.setView(this);
 
-        form = new BugForm(presenter, userService, taskService, teamService);
-        comments = new CommentsComponent(commentRepository, userService,  commentPermissionService, bugCommentService);
-        tasksComponent = new TasksComponent(taskService, userService, commentPermissionService);
+        form = new BugForm(presenter);
+        this.comments = comments;
+        this.tasksComponent = tasksComponent;
+        this.attachments = attachments;
 
         presenter.initForm(form);
         grid.setColumns("title", "status");
@@ -80,6 +79,7 @@ public class BugListView extends VerticalLayout {
             form.setBug(selected);
             comments.setBug(selected);
             tasksComponent.setBug(selected, currentUser);
+            attachments.setBug(selected);
 
             if (selected != null) {
                 tasksComponent.setOnProgressChange(() -> grid.getDataProvider().refreshItem(selected));
@@ -110,7 +110,7 @@ public class BugListView extends VerticalLayout {
             }
         });
 
-        VerticalLayout formAndComments = new VerticalLayout(form, tasksComponent, comments);
+        VerticalLayout formAndComments = new VerticalLayout(form, tasksComponent, attachments, comments);
         formAndComments.setPadding(false);
         formAndComments.setSpacing(true);
         formAndComments.setHeightFull();
@@ -121,6 +121,7 @@ public class BugListView extends VerticalLayout {
 
         form.setHeight(null);
         tasksComponent.setHeight(null);
+        attachments.setHeight(null);
         comments.setHeight(null);
 
         split = new SplitLayout(grid, formAndComments);
@@ -204,7 +205,7 @@ public class BugListView extends VerticalLayout {
     private ProgressBar createProgressBar(Bug bug) {
         ProgressBar bar = new ProgressBar();
 
-        double taskProgress = taskService.getProgressPercentage(bug.getId());
+        double taskProgress = presenter.getTaskProgress(bug.getId());
         double progress = taskProgress / 100.0;
 
         bar.setValue(progress);

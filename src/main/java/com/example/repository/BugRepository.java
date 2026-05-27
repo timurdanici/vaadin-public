@@ -1,5 +1,6 @@
 package com.example.repository;
 
+
 import com.example.model.Bug;
 import com.example.model.Team;
 import com.example.model.User;

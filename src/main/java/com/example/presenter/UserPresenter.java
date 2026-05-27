@@ -1,27 +1,36 @@
 package com.example.presenter;
 
 
+import com.example.model.Role;
 import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
+import com.example.repository.RoleRepository;
+import com.example.repository.TeamRepository;
+import com.example.service.TeamService;
 import com.example.service.UserService;
 import com.example.ui.component.UserForm;
 import com.example.ui.view.UsersView;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 @Component
 public class UserPresenter {
 
     private final UserService userService;
+    private final TeamService teamService;
+    private final RoleRepository roleRepository;
+    private final TeamRepository teamRepository;
+
     private UsersView view;
     private UserForm form;
 
-    public UserPresenter(UserService userService) {
+    public UserPresenter(UserService userService, TeamService teamService, RoleRepository roleRepository, TeamRepository teamRepository) {
         this.userService = userService;
+        this.teamService = teamService;
+        this.roleRepository = roleRepository;
+        this.teamRepository = teamRepository;
     }
 
 
@@ -95,6 +104,21 @@ public class UserPresenter {
 
     public boolean isManager() {
         return userService.isManager();
+    }
+
+    // MVP методы для получения данных
+    public List<Role> getAllRoles() {
+        return roleRepository.findAll();
+    }
+
+    public List<Team> getAllTeams() {
+        return teamService.findAll();
+    }
+
+    public List<User> getAvailableUsers(User excludeUser) {
+        return userService.findAll().stream()
+                .filter(u -> !u.getId().equals(excludeUser.getId()))
+                .toList();
     }
 
 }

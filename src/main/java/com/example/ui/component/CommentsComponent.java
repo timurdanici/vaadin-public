@@ -2,12 +2,8 @@ package com.example.ui.component;
 
 import com.example.model.Bug;
 import com.example.model.BugComment;
-import com.example.repository.BugCommentRepository;
-import com.example.service.BugCommentService;
-import com.example.service.CommentPermissionService;
-import com.example.service.UserService;
-import com.vaadin.flow.component.Component;
-import com.vaadin.flow.component.UI;
+import com.example.presenter.BugPresenter;
+
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.dialog.Dialog;
@@ -19,15 +15,14 @@ import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+@Component
 public class CommentsComponent extends VerticalLayout {
 
-    private final BugCommentRepository commentRepository;
-    private final UserService userService;
-    private final BugCommentService commentService;
-    private final CommentPermissionService permissionService;
+    private final BugPresenter presenter;
     private final VerticalLayout commentsList = new VerticalLayout();
     private TextArea commentInput;
     private Button addCommentButton;
@@ -35,11 +30,8 @@ public class CommentsComponent extends VerticalLayout {
 
     private boolean isExpanded = false;
 
-public CommentsComponent(BugCommentRepository commentRepository, UserService userService, CommentPermissionService permissionService, BugCommentService commentService) {
-        this.commentRepository = commentRepository;
-        this.userService = userService;
-        this.permissionService = permissionService;
-        this.commentService = commentService;
+    public CommentsComponent(BugPresenter presenter) {
+        this.presenter = presenter;
 
         setHeight(null);
         setWidthFull();
@@ -51,7 +43,6 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
 
         commentInput = new TextArea("Add Comment");
         commentInput.setPlaceholder("Write your comment here...");
-//        commentInput.setMaxLength(1500);
         commentInput.setWidthFull();
         commentInput.setHeight("80px");
 
@@ -62,33 +53,32 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         inputLayout.setSpacing(true);
         add(inputLayout);
 
-    this.getElement().executeJs(
-            "const style = document.createElement('style');" +
-                    "style.innerHTML = ` " +
-                    "  .comment-card .comment-actions { " +
-                    "    opacity: 0; " +
-                    "    transition: opacity 0.2s ease-in-out; " +
-                    "    pointer-events: none; " +
-                    "  } " +
-                    "  .comment-card:hover { " +
-                    "    background-color: var(--lumo-contrast-5pct) !important; " +
-                    "  } " +
-                    "  .comment-card:hover .comment-actions { " +
-                    "    opacity: 1; " +
-                    "    pointer-events: auto; " +
-                    "  } " +
-                    "  .small-action-btn { " +
-                    "    width: 24px !important; " +
-                    "    height: 24px !important; " +
-                    "    min-width: 24px !important; " +
-                    "    padding: 0 !important; " +
-                    "    margin-left: 4px; " +
-                    "  } " +
-                    "`; " +
-                    "document.head.appendChild(style);"
-    );
-
-}
+        this.getElement().executeJs(
+                "const style = document.createElement('style');" +
+                        "style.innerHTML = ` " +
+                        "  .comment-card .comment-actions { " +
+                        "    opacity: 0; " +
+                        "    transition: opacity 0.2s ease-in-out; " +
+                        "    pointer-events: none; " +
+                        "  } " +
+                        "  .comment-card:hover { " +
+                        "    background-color: var(--lumo-contrast-5pct) !important; " +
+                        "  } " +
+                        "  .comment-card:hover .comment-actions { " +
+                        "    opacity: 1; " +
+                        "    pointer-events: auto; " +
+                        "  } " +
+                        "  .small-action-btn { " +
+                        "    width: 24px !important; " +
+                        "    height: 24px !important; " +
+                        "    min-width: 24px !important; " +
+                        "    padding: 0 !important; " +
+                        "    margin-left: 4px; " +
+                        "  } " +
+                        "`; " +
+                        "document.head.appendChild(style);"
+        );
+    }
 
     public void setBug(Bug bug) {
         this.currentBug = bug;
@@ -111,7 +101,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
             return;
         }
 
-        List<BugComment> comments = commentRepository.findByBugWithAuthor(currentBug);
+        List<BugComment> comments = presenter.getCommentsByBug(currentBug);
 
         if (comments.isEmpty()) {
             commentsList.add(new Span("No comments yet"));
@@ -128,7 +118,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
             }
 
             for (BugComment comment : displayList) {
-                commentsList.add(createCommentCard(comment));
+                commentsList.add((com.vaadin.flow.component.Component) createCommentCard(comment));
             }
 
             if(hasMore && !isExpanded) {
@@ -185,7 +175,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         editArea.setValue(comment.getText());
 
         Button saveBtn = new Button("Save", e -> {
-            commentService.updateComment(comment, editArea.getValue());
+            presenter.updateComment(comment, editArea.getValue());
             updateComments();
         });
         saveBtn.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SMALL, ButtonVariant.LUMO_SUCCESS);
@@ -206,7 +196,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
                 .set("top", "8px")
                 .set("right", "8px");
 
-        if (permissionService.canEdit(comment)) {
+        if (presenter.canEditComment(comment)) {
             Icon editIcon = VaadinIcon.EDIT.create();
             editIcon.setSize("14px");
 
@@ -223,7 +213,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
             actions.add(editBtn);
         }
 
-        if (permissionService.canDelete(comment)) {
+        if (presenter.canDeleteComment(comment)) {
             Icon deleteIcon = VaadinIcon.TRASH.create();
             deleteIcon.setSize("14px");
 
@@ -233,7 +223,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
             deleteBtn.getStyle().set("color", "#e74c3c");
 
             deleteBtn.addClickListener(e -> {
-                commentService.deleteComment(comment);
+                presenter.deleteComment(comment);
                 updateComments();
             });
             actions.add(deleteBtn);
@@ -244,30 +234,8 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
         body.setSpacing(false);
 
         card.add(body, actions);
-        return card;
+        return (Component) card;
     }
-
-
-    private void openEditDialog(BugComment comment) {
-
-        Dialog dialog = new Dialog();
-
-        TextArea editArea = new TextArea();
-        editArea.setValue(comment.getText());
-        editArea.setWidthFull();
-
-        Button save = new Button("Save", e -> {
-            commentService.updateComment(comment, editArea.getValue());
-            updateComments();
-            dialog.close();
-        });
-
-        Button cancel = new Button("Cancel", e -> dialog.close());
-
-        dialog.add(editArea, new HorizontalLayout(save, cancel));
-        dialog.open();
-    }
-
 
     private void saveComment() {
         if (currentBug == null || currentBug.getId() == null) {
@@ -279,7 +247,7 @@ public CommentsComponent(BugCommentRepository commentRepository, UserService use
             return;
         }
 
-        commentService.addComment(currentBug, text);
+        presenter.addComment(currentBug, text);
         isExpanded = true;
         updateComments();
         commentInput.clear();

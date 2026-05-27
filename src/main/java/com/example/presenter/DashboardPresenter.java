@@ -34,6 +34,18 @@ public class DashboardPresenter {
         return dashboardService.getCriticalBugs();
     }
 
+    public long getClosedBugs() {
+        return dashboardService.getClosedBugs();
+    }
+
+    public double getAverageResolutionTime() {
+        return dashboardService.getAverageResolutionTime();
+    }
+
+    public long getInProgressBugs() {
+        return dashboardService.getInProgressBugs();
+    }
+
     public Map<BugStatus, Long> getBugsByStatus() {
         return dashboardService.getBugsByStatus();
     }
@@ -48,6 +60,22 @@ public class DashboardPresenter {
 
     public List<Bug> getRecentBugs() {
         return dashboardService.getRecentBugs();
+    }
+
+    public Map<String, Integer> getBugsCreatedPerDay() {
+        return dashboardService.getBugsCreatedPerDay();
+    }
+
+    public Map<String, Integer> getBugsResolvedPerDay() {
+        return dashboardService.getBugsResolvedPerDay();
+    }
+
+    public long getHighPriorityBugs() {
+        return dashboardService.getHighPriorityBugs();
+    }
+
+    public double getResolutionRate() {
+        return dashboardService.getResolutionRate();
     }
 }
 

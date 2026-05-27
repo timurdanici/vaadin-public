@@ -1,5 +1,6 @@
 package com.example.model;
 
+
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
 import jakarta.persistence.*;

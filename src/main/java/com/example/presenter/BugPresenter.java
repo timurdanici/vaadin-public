@@ -1,16 +1,14 @@
 package com.example.presenter;
 
 
-import com.example.model.Bug;
-import com.example.model.User;
-import com.example.service.BugService;
-import com.example.service.TeamService;
-import com.example.service.UserService;
+
+import com.example.model.*;
+import com.example.repository.BugCommentRepository;
+import com.example.service.*;
 import com.example.ui.component.BugForm;
 import com.example.ui.view.BugListView;
 import org.springframework.stereotype.Component;
 
-import javax.management.Notification;
 import java.util.List;
 
 @Component
@@ -19,14 +17,27 @@ public class BugPresenter {
     private final BugService bugService;
     private final UserService userService;
     private final TeamService teamService;
+    private final TaskService taskService;
+    private final BugCommentService commentService;
+    private final CommentPermissionService permissionService;
+    private final BugCommentRepository commentRepository;
+    private final BugAttachmentService attachmentService;
 
     private BugListView view;
     private BugForm form;
 
-    public BugPresenter(BugService bugService, UserService userService, TeamService teamService) {
+    public BugPresenter(BugService bugService, UserService userService, TeamService teamService,
+                        TaskService taskService, BugCommentService commentService,
+                        CommentPermissionService permissionService, BugCommentRepository commentRepository,
+                        BugAttachmentService attachmentService) {
         this.bugService = bugService;
         this.userService = userService;
         this.teamService = teamService;
+        this.taskService = taskService;
+        this.commentService = commentService;
+        this.permissionService = permissionService;
+        this.commentRepository = commentRepository;
+        this.attachmentService = attachmentService;
     }
 
     public void setView(BugListView view) {
@@ -86,6 +97,103 @@ public class BugPresenter {
         }
     }
 
+    // MVP методы для передачи данных
+    public User getCurrentUser() {
+        return userService.getCurrentUser();
+    }
 
+    public boolean isManager() {
+        return userService.isManager();
+    }
 
+    public boolean isTeamLead() {
+        return userService.isTeamLead();
+    }
+
+    public List<User> getAllUsers() {
+        return userService.findAll();
+    }
+
+    public List<User> getAllQAUsers() {
+        return userService.getAllQAUsers();
+    }
+
+    public List<User> findUsersByTeam(Team team) {
+        return userService.findUsersByTeam(team);
+    }
+
+    public List<User> findQAUsersByTeam(Team team) {
+        return userService.findQAUsersByTeam(team);
+    }
+
+    public List<Team> getAllTeams() {
+        return teamService.findAll();
+    }
+
+    public boolean hasIncompleteTasks(Long bugId) {
+        return taskService.hasIncompleteTasks(bugId);
+    }
+
+    public double getTaskProgress(Long bugId) {
+        return taskService.getProgressPercentage(bugId);
+    }
+
+    // MVP методы для CommentsComponent
+    public List<BugComment> getCommentsByBug(Bug bug) {
+        return commentService.getCommentsByBug(bug);
+    }
+
+    public void addComment(Bug bug, String text) {
+        commentService.addComment(bug, text);
+    }
+
+    public void updateComment(BugComment comment, String newText) {
+        commentService.updateComment(comment, newText);
+    }
+
+    public void deleteComment(BugComment comment) {
+        commentService.deleteComment(comment);
+    }
+
+    public boolean canEditComment(BugComment comment) {
+        return permissionService.canEdit(comment);
+    }
+
+    public boolean canDeleteComment(BugComment comment) {
+        return permissionService.canDelete(comment);
+    }
+
+    // MVP методы для TasksComponent
+    public List<Task> getTasksForBug(Long bugId) {
+        return taskService.getTasksForBug(bugId);
+    }
+
+    public Task createTask(String title, Bug bug, User user) {
+        return taskService.createTask(title, bug, user);
+    }
+
+    public void updateTask(Task task) {
+        taskService.updateTask(task);
+    }
+
+    public void deleteTask(Long taskId) {
+        taskService.deleteTask(taskId);
+    }
+
+    // MVP методы для AttachmentsComponent
+    public List<BugAttachment> getAttachmentsByBug(Bug bug) {
+        return attachmentService.getAttachmentsByBug(bug);
+    }
+
+    public void deleteAttachment(BugAttachment attachment) throws java.io.IOException {
+        attachmentService.deleteAttachment(attachment.getId());
+    }
+
+    public String getFileTypeIcon(String fileType) {
+        return attachmentService.getFileTypeIcon(fileType);
+    }
+
+    public String formatFileSize(long bytes) {
+        return attachmentService.formatFileSize(bytes);
+    }
 }

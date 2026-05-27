@@ -4,7 +4,6 @@ import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.UserRole;
 import com.example.presenter.UserPresenter;
-import com.example.repository.RoleRepository;
 import com.example.ui.component.UserForm;
 import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.button.Button;
@@ -32,14 +31,14 @@ public class UsersView extends VerticalLayout {
     private final Grid<User> grid = new Grid<>(User.class, false);
     private final TextField searchField = new TextField("Search");
     private final ComboBox<UserRole> filterRole = new ComboBox<>("Filter by Role");
-    private ComboBox<Team> filterTeam = new ComboBox<>("Filter by Team");
+    private final ComboBox<Team> filterTeam = new ComboBox<>("Filter by Team");
     private final Button newUserButton = new Button("New User");
     private final HorizontalLayout statsLayout = new HorizontalLayout();
 
     private UserForm form;
     private final UserPresenter presenter;
 
-    public UsersView(UserPresenter presenter, RoleRepository roleRepository, com.example.service.UserService userService) {
+    public UsersView(UserPresenter presenter) {
         this.presenter = presenter;
         addClassName("users-view");
         setSizeFull();
@@ -52,7 +51,7 @@ public class UsersView extends VerticalLayout {
             return;
         }
 
-        form = new UserForm(presenter, roleRepository, userService);
+        form = new UserForm(presenter);
         form.setWidth("400px");
         form.setVisible(false);
 
@@ -62,7 +61,7 @@ public class UsersView extends VerticalLayout {
         configureGrid();
         configureFilters();
 
-        HorizontalLayout toolbar = new HorizontalLayout(searchField, filterRole, newUserButton);
+        HorizontalLayout toolbar = new HorizontalLayout(searchField, filterRole, filterTeam, newUserButton);
         toolbar.setAlignItems(FlexComponent.Alignment.END);
 
         HorizontalLayout mainContent = new HorizontalLayout(grid, form);
@@ -106,16 +105,18 @@ public class UsersView extends VerticalLayout {
 
     private void configureFilters() {
         searchField.setPlaceholder("Filter by name...");
-        searchField.addValueChangeListener(e -> presenter.loadUsers(e.getValue(), filterRole.getValue(), null));
+        searchField.addValueChangeListener(e -> presenter.loadUsers(e.getValue(), filterRole.getValue(), filterTeam.getValue()));
         searchField.setClearButtonVisible(true);
-        filterRole.setItems(UserRole.values());
-        filterRole.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), e.getValue(), null));
-        filterRole.setClearButtonVisible(true);
-    }
 
-    public void showTeams(List<Team> teams) {
-        filterTeam.setItems(teams);
+        filterRole.setItems(UserRole.values());
+        filterRole.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), e.getValue(), filterTeam.getValue()));
+        filterRole.setClearButtonVisible(true);
+
+        // Инициализация Team комбобокса через Presenter
+        filterTeam.setItems(presenter.getAllTeams());
         filterTeam.setItemLabelGenerator(Team::getName);
+        filterTeam.addValueChangeListener(e -> presenter.loadUsers(searchField.getValue(), filterRole.getValue(), e.getValue()));
+        filterTeam.setClearButtonVisible(true);
     }
 
     public void showUsers(List<User> users) {

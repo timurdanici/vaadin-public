@@ -4,9 +4,6 @@ import com.example.model.Role;
 import com.example.model.Team;
 import com.example.model.User;
 import com.example.presenter.UserPresenter;
-import com.example.repository.RoleRepository;
-import com.example.repository.TeamRepository;
-import com.example.service.UserService;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.combobox.ComboBox;
@@ -32,18 +29,19 @@ public class UserForm extends VerticalLayout {
     private Binder<User> binder = new Binder<>(User.class);
     private User user;
     private final UserPresenter presenter;
-    private final UserService userService;
-    //private final Team teamRepository;
 
-    public UserForm(UserPresenter presenter, RoleRepository roleRepository, UserService userService) {
+    public UserForm(UserPresenter presenter) {
         this.presenter = presenter;
-        this.userService = userService;
 
         addClassNames(LumoUtility.Background.CONTRAST_5, LumoUtility.Padding.MEDIUM, LumoUtility.BorderRadius.MEDIUM);
 
-        role.setItems(roleRepository.findAll());
+        // Инициализация Role ComboBox через Presenter
+        role.setItems(presenter.getAllRoles());
         role.setItemLabelGenerator(r -> r.getName().toString());
 
+        // Инициализация Team ComboBox через Presenter
+        team.setItems(presenter.getAllTeams());
+        team.setItemLabelGenerator(Team::getName);
 
         binder.bindInstanceFields(this);
 
@@ -59,7 +57,7 @@ public class UserForm extends VerticalLayout {
             presenter.loadUsers(null, null, null);
         });
 
-        FormLayout formLayout = new FormLayout(username, role);
+        FormLayout formLayout = new FormLayout(username, role, team);
         formLayout.setResponsiveSteps(new FormLayout.ResponsiveStep("0", 1));
 
         add(formLayout, buttons);
@@ -96,7 +94,7 @@ public class UserForm extends VerticalLayout {
 
         ComboBox<User> reassignCombo = new ComboBox<>("Assign to");
         reassignCombo.setWidthFull();
-        reassignCombo.setItems(getAvailableUsers(userToDelete));
+        reassignCombo.setItems(presenter.getAvailableUsers(userToDelete));
         reassignCombo.setItemLabelGenerator(User::getUsername);
 
         Button confirmButton = new Button("Reassign and Delete", e -> {
@@ -121,11 +119,6 @@ public class UserForm extends VerticalLayout {
         dialog.open();
     }
 
-    private java.util.List<User> getAvailableUsers(User excludeUser) {
-        return userService.findAll().stream()
-                .filter(u -> !u.getId().equals(excludeUser.getId()))
-                .toList();
-    }
 
     private void save() {
         try {

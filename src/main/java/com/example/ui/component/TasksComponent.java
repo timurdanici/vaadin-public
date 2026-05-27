@@ -3,9 +3,7 @@ package com.example.ui.component;
 import com.example.model.Bug;
 import com.example.model.Task;
 import com.example.model.User;
-import com.example.service.TaskService;
-import com.example.service.UserService;
-import com.example.service.CommentPermissionService;
+import com.example.presenter.BugPresenter;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
 import com.vaadin.flow.component.checkbox.Checkbox;
@@ -19,14 +17,14 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.combobox.ComboBox;
+import org.springframework.stereotype.Component;
 
 import java.util.List;
 
+@Component
 public class TasksComponent extends VerticalLayout {
 
-    private final TaskService taskService;
-    private final UserService userService;
-    private final CommentPermissionService permissionService;
+    private final BugPresenter presenter;
     private Bug currentBug;
     private User currentUser;
 
@@ -35,10 +33,8 @@ public class TasksComponent extends VerticalLayout {
     private Span progressSpan;
     private Runnable onProgressChange;
 
-    public TasksComponent(TaskService taskService, UserService userService, CommentPermissionService permissionService) {
-        this.taskService = taskService;
-        this.userService = userService;
-        this.permissionService = permissionService;
+    public TasksComponent(BugPresenter presenter) {
+        this.presenter = presenter;
         this.onProgressChange = () -> {};
 
         addClassName("tasks-component");
@@ -79,27 +75,20 @@ public class TasksComponent extends VerticalLayout {
         newTaskField.setPlaceholder("Enter task title...");
         newTaskField.setWidthFull();
 
-/*        ComboBox<User> assigneeCombo = new ComboBox<>("Assign to");
-        assigneeCombo.setWidthFull();
-        assigneeCombo.setItems(userService.getAllQAUsers());
-        assigneeCombo.setItemLabelGenerator(User::getUsername);*/
-
         Button addTaskButton = new Button("Add Task");
         addTaskButton.addThemeVariants(ButtonVariant.LUMO_PRIMARY, ButtonVariant.LUMO_SUCCESS);
         addTaskButton.addClickListener(e -> {
             String title = newTaskField.getValue().trim();
             if (!title.isEmpty() && currentBug != null) {
-                Task task = taskService.createTask(title, currentBug, currentUser);
-                //task.setAssignedTo(assigneeCombo.getValue());
-                taskService.updateTask(task);
+                Task task = presenter.createTask(title, currentBug, currentUser);
+                presenter.updateTask(task);
 
                 refreshTasks();
                 newTaskField.clear();
-                //assigneeCombo.clear();
             }
         });
 
-        HorizontalLayout addTaskLayout = new HorizontalLayout(newTaskField, /*assigneeCombo, */addTaskButton);
+        HorizontalLayout addTaskLayout = new HorizontalLayout(newTaskField, addTaskButton);
         addTaskLayout.setWidthFull();
         addTaskLayout.setAlignItems(Alignment.END);
 
@@ -124,7 +113,7 @@ public class TasksComponent extends VerticalLayout {
 
         checkbox.addValueChangeListener(e -> {
             task.setCompleted(e.getValue());
-            taskService.updateTask(task);
+            presenter.updateTask(task);
             refreshTasks();
             onProgressChange.run();
         });
@@ -136,7 +125,7 @@ public class TasksComponent extends VerticalLayout {
         Button deleteBtn = new Button(new Icon(VaadinIcon.TRASH));
         deleteBtn.addThemeVariants(ButtonVariant.LUMO_ICON, ButtonVariant.LUMO_ERROR);
         deleteBtn.addClickListener(e -> {
-            taskService.deleteTask(task.getId());
+            presenter.deleteTask(task.getId());
             refreshTasks();
             onProgressChange.run();
         });
@@ -147,8 +136,8 @@ public class TasksComponent extends VerticalLayout {
 
     private boolean canModifyTask(Task task) {
         if (currentUser == null) return false;
-        return userService.isManager() || userService.isTeamLead() ||
-               (task.getBug().getAssignee() != null && task.getBug().getAssignee().getId().equals(currentUser.getId()));
+        return presenter.isManager() || presenter.isTeamLead() ||
+                (task.getBug().getAssignee() != null && task.getBug().getAssignee().getId().equals(currentUser.getId()));
     }
 
     public void setBug(Bug bug, User user) {
@@ -169,7 +158,7 @@ public class TasksComponent extends VerticalLayout {
             return;
         }
 
-        List<Task> tasks = taskService.getTasksForBug(currentBug.getId());
+        List<Task> tasks = presenter.getTasksForBug(currentBug.getId());
         tasksGrid.setItems(tasks);
 
         int total = tasks.size();
