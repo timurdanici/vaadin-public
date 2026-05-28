@@ -1,4 +1,5 @@
 package com.example.ui.view;
+
 import com.example.model.Bug;
 import com.example.model.Team;
 import com.example.model.User;
@@ -12,6 +13,7 @@ import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.combobox.ComboBox;
 import com.vaadin.flow.component.grid.Grid;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.html.Hr;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
@@ -23,10 +25,14 @@ import com.vaadin.flow.router.PageTitle;
 import com.vaadin.flow.router.Route;
 import jakarta.annotation.security.PermitAll;
 import java.util.List;
+import java.util.Collections;
+
+
 @Route(value = "", layout = MainLayout.class)
 @PermitAll
 @PageTitle("Bug List")
 public class BugListView extends VerticalLayout {
+
 
     private final Grid<Bug> grid = new Grid<>(Bug.class);
 
@@ -47,6 +53,17 @@ public class BugListView extends VerticalLayout {
 
     private boolean detailsVisible = false;
     SplitLayout split;
+
+    private int currentPage = 0;
+    private int pageSize = 20;
+
+    private Button prevPageButton = new Button("Prev");
+    private Button nextPageButton = new Button("Next");
+    private Span pageInfo = new Span();
+
+    private final Hr divider1 = new Hr();
+    private final Hr divider2 = new Hr();
+    private final Hr divider3 = new Hr();
 
     public BugListView(BugPresenter presenter, CommentsComponent comments, TasksComponent tasksComponent, AttachmentsComponent attachments) {
         addClassName("bug-list-view");
@@ -98,7 +115,19 @@ public class BugListView extends VerticalLayout {
         toolbar.setFlexGrow(1, spacer);
         toolbar.setJustifyContentMode(FlexComponent.JustifyContentMode.BETWEEN);
         toolbar.setDefaultVerticalComponentAlignment(FlexComponent.Alignment.CENTER);
-        toolbar.add(filterStatus, filterTeam, spacer, toggleDetailsButton);
+        toolbar.add(filterStatus, filterTeam, spacer, prevPageButton, pageInfo, nextPageButton, toggleDetailsButton);
+
+        prevPageButton.addClickListener(e -> {
+            if (currentPage > 0) {
+                currentPage--;
+                applyFilters();
+            }
+        });
+
+        nextPageButton.addClickListener(e -> {
+            currentPage++;
+            applyFilters();
+        });
 
         toggleDetailsButton.addClickListener(e -> {
             if (detailsVisible) {
@@ -110,7 +139,12 @@ public class BugListView extends VerticalLayout {
             }
         });
 
-        VerticalLayout formAndComments = new VerticalLayout(form, tasksComponent, attachments, comments);
+
+        divider1.getStyle().set("margin", "var(--lumo-space-s) 0");
+        divider2.getStyle().set("margin", "var(--lumo-space-s) 0");
+        divider3.getStyle().set("margin", "var(--lumo-space-s) 0");
+
+        VerticalLayout formAndComments = new VerticalLayout(form, divider1, tasksComponent, divider2, attachments, divider3, comments);
         formAndComments.setPadding(false);
         formAndComments.setSpacing(true);
         formAndComments.setHeightFull();
@@ -175,13 +209,31 @@ public class BugListView extends VerticalLayout {
                     .toList();
         }
 
-        grid.setItems(filtered);
+        int total = filtered.size();
+        int pageCount = Math.max(1, (int) Math.ceil((double) total / pageSize));
+
+        if (currentPage > pageCount - 1) {
+            currentPage = pageCount - 1;
+        }
+        if (currentPage < 0) {
+            currentPage = 0;
+        }
+
+        int fromIndex = Math.min(currentPage * pageSize, total);
+        int toIndex = Math.min(fromIndex + pageSize, total);
+
+        List<Bug> pageItems = fromIndex < toIndex ? filtered.subList(fromIndex, toIndex) : Collections.emptyList();
+        grid.setItems(pageItems);
+
+        prevPageButton.setEnabled(currentPage > 0);
+        nextPageButton.setEnabled(currentPage < pageCount - 1);
+        pageInfo.setText((currentPage + 1) + " / " + pageCount);
     }
 
     private void showDetails() {
-        if (!detailsVisible) {
+        if(!detailsVisible) {
             detailsVisible = true;
-            split.setSplitterPosition(50);
+            split.setSplitterPosition(57);
             toggleDetailsButton.setIcon(new Icon(VaadinIcon.ARROW_RIGHT));
         }
 
@@ -196,10 +248,15 @@ public class BugListView extends VerticalLayout {
     }
 
     private void updateSubComponentVisibility(Bug bug){
-        boolean isExistingBig = bug != null && bug.getId() != null;
+        boolean isExistingBug = bug != null && bug.getId() != null;
 
-        tasksComponent.setVisible(isExistingBig);
-        comments.setVisible(isExistingBig);
+        tasksComponent.setVisible(isExistingBug);
+        comments.setVisible(isExistingBug);
+        attachments.setVisible(isExistingBug);
+
+        divider1.setVisible(isExistingBug);
+        divider2.setVisible(isExistingBug);
+        divider3.setVisible(isExistingBug);
     }
 
     private ProgressBar createProgressBar(Bug bug) {
@@ -248,6 +305,10 @@ public class BugListView extends VerticalLayout {
         form.setBug(null);
         comments.setBug(null);
         grid.deselectAll();
+    }
+
+    public void showError(String message){
+        form.createErrorNotification(message).open();
     }
 
     public void setupNewBugAction(Runnable action) {

@@ -13,22 +13,5 @@ import java.util.List;
 public interface TaskRepository extends JpaRepository<Task, Long> {
     List<Task> findByBugId(Long bugId);
 
-    //List<Task> findByAssignedToId(Long userId);
-
-   /* @Modifying
-    @Query("""
-        UPDATE Task t
-        SET t.assignedTo = :newAssignee
-        WHERE t.assignedTo.id = :userId
-    """)
-    void reassignAssignedTo(Long userId, User newAssignee);
-
-    @Modifying
-    @Query("""
-        UPDATE Task t
-        SET t.assignedTo = null
-        WHERE t.assignedTo.id = :userId
-    """)
-    void clearAssignedTo(Long userId);*/
 }
 

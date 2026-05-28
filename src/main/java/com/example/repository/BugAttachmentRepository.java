@@ -11,6 +11,5 @@ import java.util.List;
 public interface BugAttachmentRepository extends JpaRepository<BugAttachment, Long> {
     List<BugAttachment> findByBugId(Long bugId);
     List<BugAttachment> findByBug(Bug bug);
-    void deleteByBugId(Long bugId);
 }
 

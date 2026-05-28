@@ -4,7 +4,10 @@ import com.example.model.Team;
 import com.example.model.User;
 import com.example.model.enums.BugStatus;
 import com.example.model.enums.Severity;
+import com.example.model.enums.UserRole;
 import com.example.presenter.BugPresenter;
+import com.example.ui.security.BugFormContext;
+import com.example.ui.security.BugFormPolicy;
 import com.vaadin.flow.component.Text;
 import com.vaadin.flow.component.button.Button;
 import com.vaadin.flow.component.button.ButtonVariant;
@@ -139,23 +142,14 @@ public class BugForm extends VerticalLayout {
                 .withValidator((newStatus, context) -> {
                     if (newStatus == null) return !status.isVisible() ? ValidationResult.ok() : ValidationResult.error("Status required");
 
-                    boolean isManager = presenter.isManager();
-                    if (newStatus == BugStatus.DONE && bug != null && bug.getId() != null) {
-                        if (presenter.hasIncompleteTasks(bug.getId())) {
-                            return ValidationResult.error("Cannot set to DONE: all tasks must be completed");
-                        }
-                    }
+                    ValidationResult result = originalStatus.validateTransition(
+                            newStatus,
+                            presenter.isManager(),
+                            presenter.hasIncompleteTasks(bug.getId())
+                    );
 
-                    if (!isManager && originalStatus != null && newStatus != originalStatus) {
-                        if (originalStatus == BugStatus.DONE && newStatus == BugStatus.OPEN) {
-                            return ValidationResult.error("Only manager can re-open DONE bug");
-                        }
-                        if (originalStatus == BugStatus.TESTING && newStatus == BugStatus.OPEN) {
-                            return ValidationResult.error("Only manager can return to OPEN from TESTING");
-                        }
-                        if (originalStatus == BugStatus.OPEN && newStatus == BugStatus.DONE) {
-                            return ValidationResult.error("Only manager can skip directly to DONE");
-                        }
+                    if (result.isError()) {
+                        return result;
                     }
 
                     return ValidationResult.ok();
@@ -200,166 +194,34 @@ public class BugForm extends VerticalLayout {
     public void setBug(Bug bug) {
 
         User currentUser = presenter.getCurrentUser();
+        BugFormContext ctx = new BugFormContext(bug, currentUser, presenter);
+        UserRole role = presenter.getUserRole();
+        BugFormPolicy policy = role.apply(ctx);
 
-        boolean isManager = presenter.isManager();
-        boolean isTeamLead = presenter.isTeamLead();
-
-        boolean isNewBug = (bug == null || bug.getId() == null);
-
-        if (isNewBug) {
-
+        if (ctx.isNew) {
             this.bug = new Bug();
-
-            this.bug.setStatus(BugStatus.OPEN);
-
-            this.originalStatus = BugStatus.OPEN;
-
-            status.setVisible(false);
-
-            delete.setVisible(false);
-
-            save.setVisible(true);
-
-            if (!isManager) {
-                this.bug.setTeam(currentUser.getTeam());
-                team.setValue(currentUser.getTeam());
-            }
-
-            boolean canManageUsers =
-                    isManager || isTeamLead;
-
-            reporter.setVisible(canManageUsers);
-
-            assignee.setVisible(canManageUsers);
-
-            team.setVisible(true);
-
-            if (isTeamLead && !isManager) {
-                team.setValue(currentUser.getTeam());
-            }
-
-            if (isManager) {
-
-                team.setReadOnly(false);
-
-                reporter.setItems(presenter.getAllUsers());
-
-                assignee.setItems(
-                        presenter.getAllQAUsers()
-                );
-
-            } else if (isTeamLead) {
-
-                team.setReadOnly(true);
-
-                team.setValue(currentUser.getTeam());
-
-                reporter.setEnabled(true);
-                assignee.setEnabled(true);
-
-                reporter.setItems(
-                        presenter.findUsersByTeam(
-                                currentUser.getTeam()
-                        )
-                );
-
-                assignee.setItems(
-                        presenter.findQAUsersByTeam(
-                                currentUser.getTeam()
-                        )
-                );
-
-            } else {
-
-                team.setReadOnly(true);
-
-                reporter.setVisible(false);
-
-                assignee.setVisible(false);
-            }
-
-            setupFieldsReadOnly(false);
-
+            this.bug.setStatus(policy.defaultStatus);
+            this.originalStatus = policy.defaultStatus;
         } else {
-
             this.bug = bug;
-
             this.originalStatus = bug.getStatus();
-
-            boolean sameTeam =
-                    bug.getTeam() != null
-                            && currentUser.getTeam() != null
-                            && bug.getTeam().getId().equals(
-                            currentUser.getTeam().getId()
-                    );
-
-            boolean isAssignee =
-                    bug.getAssignee() != null
-                            && bug.getAssignee()
-                            .getUsername()
-                            .equals(currentUser.getUsername());
-
-            boolean canEdit =
-                    isManager
-                            || (isTeamLead && sameTeam)
-                            || isAssignee;
-
-            boolean canDelete =
-                    isManager
-                            || (isTeamLead && sameTeam);
-
-            status.setVisible(true);
-
-            delete.setVisible(canDelete);
-
-            delete.setEnabled(canDelete);
-
-            save.setVisible(canEdit);
-
-            setupFieldsReadOnly(!canEdit);
-
-            team.setVisible(true);
-
-            if (isManager) {
-
-                team.setReadOnly(false);
-
-                reporter.setReadOnly(false);
-
-                assignee.setReadOnly(false);
-
-            } else if (isTeamLead && sameTeam) {
-
-                team.setReadOnly(true);
-
-                reporter.setReadOnly(false);
-
-                assignee.setReadOnly(false);
-
-                reporter.setItems(
-                        presenter.findUsersByTeam(
-                                currentUser.getTeam()
-                        )
-                );
-
-                assignee.setItems(
-                        presenter.findQAUsersByTeam(
-                                currentUser.getTeam()
-                        )
-                );
-
-            } else {
-
-                team.setReadOnly(true);
-
-                reporter.setReadOnly(true);
-
-                assignee.setReadOnly(true);
-
-                reporter.setVisible(false);
-                assignee.setVisible(false);
-            }
         }
+
+        save.setVisible(policy.canEdit);
+        delete.setVisible(policy.canDelete);
+        delete.setEnabled(policy.canDelete);
+
+        status.setVisible(policy.showStatus);
+
+        team.setReadOnly(policy.teamReadOnly);
+
+        reporter.setVisible(policy.showReporter);
+        assignee.setVisible(policy.showAssignee);
+
+        reporter.setItems(policy.reporterItems);
+        assignee.setItems(policy.assigneeItems);
+
+        setupFieldsReadOnly(!policy.canEdit);
 
         binder.readBean(this.bug);
     }
@@ -379,34 +241,50 @@ public class BugForm extends VerticalLayout {
                 binder.writeBean(bug);
                 presenter.saveBug(bug);
                 this.originalStatus = bug.getStatus();
+                createSubmitSuccess("Bug saved successfully").open();
             }
-        } catch (ValidationException e) {
         } catch (Exception e) {
             e.printStackTrace();
-            createSaveErrorNotification("Failed to save bug").open();
+            createErrorNotification("Failed to save bug").open();
         }
     }
 
-    public Notification createSaveErrorNotification(String text) {
+    public Notification createErrorNotification(String text) {
         Notification notification = new Notification();
         notification.addThemeVariants(NotificationVariant.LUMO_ERROR);
 
         Icon icon = VaadinIcon.WARNING.create();
-        Button closeBtn = new Button(VaadinIcon.CLOSE_SMALL.create(), event -> {
-            notification.close();
-        });
-        HorizontalLayout layout = new HorizontalLayout(icon,
-                new Text(text));
-        layout.addToEnd(closeBtn);
-        layout.setAlignItems(FlexComponent.Alignment.CENTER);
-        layout.setMinWidth("350px");
-
-        notification.add(layout);
-
-        notification.setPosition(Notification.Position.BOTTOM_CENTER);
+        createNotifLayout(text, notification, icon);
 
         return notification;
     }
+
+    public Notification createSubmitSuccess(String text) {
+        Notification notification = new Notification();
+        notification.addThemeVariants(NotificationVariant.SUCCESS);
+
+        Icon icon = VaadinIcon.CHECK_CIRCLE.create();
+        createNotifLayout(text, notification, icon);
+
+        return notification;
+    }
+
+    private void createNotifLayout(String text, Notification notification, Icon icon) {
+        Button closeBtn = new Button(VaadinIcon.CLOSE_SMALL.create(), event -> {
+            notification.close();
+        });
+
+        HorizontalLayout layout = new HorizontalLayout(icon,
+                new Text(text));
+        layout.addToEnd(closeBtn);
+        layout.setAlignItems(Alignment.CENTER);
+        layout.setMinWidth("350px");
+
+        notification.add(layout);
+        notification.setPosition(Notification.Position.BOTTOM_CENTER);
+
+    }
+
 
     public void confirmDeletion(){
         ConfirmDialog dialog = new ConfirmDialog();
@@ -422,6 +300,7 @@ public class BugForm extends VerticalLayout {
 
         dialog.addConfirmListener(event -> {
             presenter.deleteBug(this.bug);
+            createSubmitSuccess("Deleted bug").open();
         });
 
         dialog.open();

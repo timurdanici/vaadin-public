@@ -4,6 +4,7 @@ import com.example.model.Bug;
 import com.example.model.BugAttachment;
 import com.example.model.User;
 import com.example.repository.BugAttachmentRepository;
+import com.vaadin.flow.component.icon.VaadinIcon;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -40,7 +41,6 @@ public class BugAttachmentService {
         // Сохраняем файл на диск
         Files.copy(fileContent, filePath);
 
-        // Создаём запись в БД
         BugAttachment attachment = new BugAttachment(
                 bug,
                 fileName,
@@ -69,14 +69,11 @@ public class BugAttachmentService {
     public void deleteAttachment(Long attachmentId) throws IOException {
         BugAttachment attachment = attachmentRepository.findById(attachmentId).orElse(null);
         if (attachment != null) {
-            // Удаляем файл с диска
             try {
                 Files.deleteIfExists(Paths.get(attachment.getFilePath()));
             } catch (IOException e) {
-                // Логируем ошибку, но продолжаем удаление записи из БД
                 e.printStackTrace();
             }
-            // Удаляем запись из БД
             attachmentRepository.deleteById(attachmentId);
         }
     }
@@ -92,12 +89,16 @@ public class BugAttachmentService {
         return Files.newInputStream(Paths.get(attachment.getFilePath()));
     }
 
-    public String getFileTypeIcon(String fileType) {
-        return switch(fileType.toUpperCase()) {
-            case "SCREENSHOT" -> "📸";
-            case "LOG" -> "📝";
-            case "PDF" -> "📄";
-            default -> "📎";
+    public VaadinIcon getFileTypeIcon(String fileType) {
+        if (fileType == null) {
+            return VaadinIcon.PAPERCLIP;
+        }
+
+        return switch (fileType.toUpperCase()) {
+            case "SCREENSHOT" -> VaadinIcon.CAMERA;
+            case "LOG" -> VaadinIcon.FILE_TEXT;
+            case "PDF" -> VaadinIcon.FILE_PRESENTATION;
+            default -> VaadinIcon.PAPERCLIP;
         };
     }
 

@@ -4,6 +4,7 @@ import com.example.model.Bug;
 import com.example.model.Task;
 import com.example.model.User;
 import com.example.repository.TaskRepository;
+import jakarta.transaction.Transactional;
 import org.springframework.stereotype.Service;
 import java.util.List;
 
@@ -54,6 +55,15 @@ public class TaskService {
         if (bugId == null) return false;
         // Возвращает true, если есть хотя бы одна задача, где completed == false
         return getTasksForBug(bugId).stream().anyMatch(task -> !task.getCompleted());
+    }
+
+    @Transactional
+    public void changeTaskStatus(Long taskId, boolean completed) {
+        Task task = taskRepository.findById(taskId)
+                .orElseThrow();
+
+        task.setCompleted(completed);
+        taskRepository.save(task);
     }
 
 }

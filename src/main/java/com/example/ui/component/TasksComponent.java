@@ -17,11 +17,14 @@ import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextField;
 import com.vaadin.flow.component.details.Details;
 import com.vaadin.flow.component.combobox.ComboBox;
+import com.vaadin.flow.spring.annotation.SpringComponent;
+import com.vaadin.flow.spring.annotation.UIScope;
 import org.springframework.stereotype.Component;
 
 import java.util.List;
 
-@Component
+@UIScope
+@SpringComponent
 public class TasksComponent extends VerticalLayout {
 
     private final BugPresenter presenter;
@@ -112,8 +115,11 @@ public class TasksComponent extends VerticalLayout {
         checkbox.setEnabled(canModifyTask(task));
 
         checkbox.addValueChangeListener(e -> {
-            task.setCompleted(e.getValue());
-            presenter.updateTask(task);
+            if (!e.isFromClient()) {
+                return;
+            }
+
+            presenter.changeTaskStatus(task.getId(), e.getValue());
             refreshTasks();
             onProgressChange.run();
         });

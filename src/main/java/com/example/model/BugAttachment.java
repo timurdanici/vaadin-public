@@ -10,7 +10,6 @@ import java.time.LocalDateTime;
 @Table(name = "bug_attachments")
 @Getter
 @Setter
-@RequiredArgsConstructor
 @NoArgsConstructor
 public class BugAttachment {
 
@@ -26,13 +25,13 @@ public class BugAttachment {
     private String fileName;
 
     @Column(nullable = false)
-    private String fileType; // SCREENSHOT, LOG, PDF, OTHER
+    private String fileType;
 
     @Column(nullable = false)
-    private String filePath; // путь к файлу на диске
+    private String filePath;
 
     @Column(nullable = false)
-    private Long fileSize; // размер файла в байтах
+    private Long fileSize;
 
     @ManyToOne
     @JoinColumn(name = "uploaded_by_id")
@@ -43,7 +42,7 @@ public class BugAttachment {
     private LocalDateTime uploadedAt;
 
     @Column(length = 500)
-    private String description; // описание файла
+    private String description;
 
     public BugAttachment(Bug bug, String fileName, String fileType, String filePath, Long fileSize, User uploadedBy) {
         this.bug = bug;

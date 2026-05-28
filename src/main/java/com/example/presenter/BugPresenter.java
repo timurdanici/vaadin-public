@@ -3,15 +3,21 @@ package com.example.presenter;
 
 
 import com.example.model.*;
+import com.example.model.enums.UserRole;
 import com.example.repository.BugCommentRepository;
 import com.example.service.*;
 import com.example.ui.component.BugForm;
 import com.example.ui.view.BugListView;
+import com.vaadin.flow.component.icon.VaadinIcon;
+import com.vaadin.flow.spring.annotation.UIScope;
 import org.springframework.stereotype.Component;
 
+import java.io.IOException;
+import java.io.InputStream;
 import java.util.List;
 
 @Component
+@UIScope
 public class BugPresenter {
 
     private final BugService bugService;
@@ -20,7 +26,6 @@ public class BugPresenter {
     private final TaskService taskService;
     private final BugCommentService commentService;
     private final CommentPermissionService permissionService;
-    private final BugCommentRepository commentRepository;
     private final BugAttachmentService attachmentService;
 
     private BugListView view;
@@ -28,7 +33,7 @@ public class BugPresenter {
 
     public BugPresenter(BugService bugService, UserService userService, TeamService teamService,
                         TaskService taskService, BugCommentService commentService,
-                        CommentPermissionService permissionService, BugCommentRepository commentRepository,
+                        CommentPermissionService permissionService,
                         BugAttachmentService attachmentService) {
         this.bugService = bugService;
         this.userService = userService;
@@ -36,7 +41,6 @@ public class BugPresenter {
         this.taskService = taskService;
         this.commentService = commentService;
         this.permissionService = permissionService;
-        this.commentRepository = commentRepository;
         this.attachmentService = attachmentService;
     }
 
@@ -93,7 +97,7 @@ public class BugPresenter {
             bugService.delete(bug.getId());
             loadBugs();
         } else {
-            form.createSaveErrorNotification("Failed to delete a bug").open();
+            view.showError("Failed to delete a bug");
         }
     }
 
@@ -180,20 +184,42 @@ public class BugPresenter {
         taskService.deleteTask(taskId);
     }
 
+    public void changeTaskStatus(Long taskId, boolean completed) {
+        taskService.changeTaskStatus(taskId, completed);
+    }
+
     // MVP методы для AttachmentsComponent
     public List<BugAttachment> getAttachmentsByBug(Bug bug) {
         return attachmentService.getAttachmentsByBug(bug);
     }
 
-    public void deleteAttachment(BugAttachment attachment) throws java.io.IOException {
-        attachmentService.deleteAttachment(attachment.getId());
+    public void deleteAttachment(Long attachmentId) throws java.io.IOException {
+        attachmentService.deleteAttachment(attachmentId);
     }
 
-    public String getFileTypeIcon(String fileType) {
+    public VaadinIcon getFileTypeIcon(String fileType) {
         return attachmentService.getFileTypeIcon(fileType);
     }
 
     public String formatFileSize(long bytes) {
         return attachmentService.formatFileSize(bytes);
     }
+
+    public BugAttachment uploadAttachment(Bug bug, InputStream fileContent, String fileName, String fileType, long fileSize, String description) throws IOException {
+        return attachmentService.uploadAttachment(bug, fileContent, fileName, fileType, fileSize, description);
+    }
+
+    public List<BugAttachment> getAttachmentsByBugId(Long bugId){
+        return attachmentService.getAttachmentsByBugId(bugId);
+    }
+
+
+    public InputStream getFileContent(BugAttachment attachment) throws IOException {
+        return attachmentService.getFileContent(attachment);
+    }
+
+    public UserRole getUserRole() {
+        return userService.getCurrentUser().getRole().getName();
+    }
+
 }

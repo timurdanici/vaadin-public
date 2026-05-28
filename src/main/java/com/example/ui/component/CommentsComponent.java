@@ -10,16 +10,19 @@ import com.vaadin.flow.component.dialog.Dialog;
 import com.vaadin.flow.component.html.Div;
 import com.vaadin.flow.component.html.Paragraph;
 import com.vaadin.flow.component.html.Span;
+import com.vaadin.flow.component.Component;
 import com.vaadin.flow.component.icon.Icon;
 import com.vaadin.flow.component.icon.VaadinIcon;
 import com.vaadin.flow.component.orderedlayout.HorizontalLayout;
 import com.vaadin.flow.component.orderedlayout.VerticalLayout;
 import com.vaadin.flow.component.textfield.TextArea;
-import org.springframework.stereotype.Component;
+import com.vaadin.flow.spring.annotation.SpringComponent;
+import com.vaadin.flow.spring.annotation.UIScope;
 
 import java.util.List;
 
-@Component
+@UIScope
+@SpringComponent
 public class CommentsComponent extends VerticalLayout {
 
     private final BugPresenter presenter;
@@ -118,7 +121,7 @@ public class CommentsComponent extends VerticalLayout {
             }
 
             for (BugComment comment : displayList) {
-                commentsList.add((com.vaadin.flow.component.Component) createCommentCard(comment));
+                commentsList.add( createCommentCard(comment));
             }
 
             if(hasMore && !isExpanded) {
@@ -234,7 +237,7 @@ public class CommentsComponent extends VerticalLayout {
         body.setSpacing(false);
 
         card.add(body, actions);
-        return (Component) card;
+        return card;
     }
 
     private void saveComment() {

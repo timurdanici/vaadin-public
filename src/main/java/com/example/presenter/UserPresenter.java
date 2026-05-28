@@ -72,7 +72,6 @@ public class UserPresenter {
     }
 
 
-
     public void saveUser(User user) {
         userService.save(user);
         loadUsers(null, null, null);
@@ -120,5 +119,6 @@ public class UserPresenter {
                 .filter(u -> !u.getId().equals(excludeUser.getId()))
                 .toList();
     }
+
 
 }

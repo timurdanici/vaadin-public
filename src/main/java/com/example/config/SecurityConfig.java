@@ -23,8 +23,10 @@ public class SecurityConfig {
             auth.requestMatchers(HttpMethod.GET, "/styles.css").permitAll();
             auth.requestMatchers(HttpMethod.GET, "/images/*.png").permitAll();
 
-
-        });
+        })
+                .headers(headers -> headers
+                .frameOptions(frame -> frame.sameOrigin())
+        );
         http.with(vaadin(), vaadin -> vaadin.loginView(LoginView.class));
         return http.build();
     }
